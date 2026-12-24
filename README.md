@@ -8,11 +8,10 @@ Codex 版新增内容采用 [MIT + NO CLAUDE License（MITNC-1.0）](#来源与�
 
 ## 安装到 Codex
 
-将 `logo-generator-3.0.1.zip` 放进 Codex 能访问的项目目录，或直接把压缩包附到对话中。复制下面这段话发送给 Codex。
+将本项目地址发送至codex的对话中。复制下面这段话发送给 Codex。
 
 ```text
-请检查并安装我提供的 logo-generator-3.0.1.zip。
-将压缩包里的 logo-generator 文件夹完整安装到当前用户的 Codex 技能目录。
+https://github.com/26500-R/logo-generator 安装此项目技能。
 如果有同名旧版，先完整备份到技能目录之外，保留我的项目文件。
 只使用 Codex 自带的环境，不使用 uv，不额外安装依赖。
 安装后核对 SKILL.md 的版本，并在临时项目目录用自带的 example-design.json
