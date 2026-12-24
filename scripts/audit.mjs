@@ -1,4 +1,5 @@
 import {dependency} from './svg.mjs';
+import {TOKENS_CSS} from './studio-ui.mjs';
 
 const referenceSize = 512, defaultSizes = [16,24,32,48];
 const round = n => Math.round(n * 10) / 10;
@@ -210,93 +211,166 @@ function markPanel(mark,i) {
   const {samples,metrics,findings} = mark;
   const base = samples.at(-1), small = samples.slice(0,-1);
   const stage = (src,label,dark=false) =>
-    `<figure><div class="stage${dark?' dark':''}">${pic(src,label)}</div><figcaption>${label}</figcaption></figure>`;
+    `<figure><div class="stage${dark?' is-dark':''}">${pic(src,label)}</div><figcaption>${label}</figcaption></figure>`;
   const zoom = small.map(s=>`<figure><div class="stage">${pic(s.png,s.side+' px 放大图')}</div>
     <figcaption>${s.width} × ${s.height} px</figcaption></figure>`).join('');
-  const rows = small.map(s=>`<tr><th scope="row">${s.width} × ${s.height}</th>
-    <td><div class="pair"><span>${pic(s.png,'浅底')}</span><span class="dark">${pic(s.png,'深底')}</span></div></td>
+  const rows = small.map(s=>`<tr><th scope="row">${s.width}×${s.height}</th>
+    <td><div class="pair"><span>${pic(s.png,'浅底')}</span><span class="is-dark">${pic(s.png,'深底')}</span></div></td>
     <td>${s.components}</td><td>${s.holes}</td><td>${pct(s.fineInkPct)}</td></tr>`).join('');
-  const notes = findings.map(f=>`<li><h4>${esc(f.label)} ${f.sizes.length ? '<small>'+f.sizes.join(' / ')+' px</small>' : ''}</h4>
+  const notes = findings.map(f=>`<li><h4>${esc(f.label)}${f.sizes.length ? '<small>'+f.sizes.join(' / ')+' px</small>' : ''}</h4>
     <p>${esc(f.detail)}</p><p class="action">${esc(f.action)}</p></li>`).join('');
-  return `<article id="mark-${i}"><header><span class="number">${idx(i)}</span><div>
-    <h2>${esc(mark.title)}</h2><code>${esc(mark.name)}</code></div></header>
-    <div class="grid">${stage(base.png,'原色 · 浅底')}${stage(base.png,'原色 · 深底')}${stage(mark.monoPng,'单色 · 保留透明度')}</div>
-    <div class="metrics">
-      <div>参照图 · ${base.width} × ${base.height} px<b>${base.components} 块墨面　${base.holes} 个孔洞</b></div>
-      <div>留白 · 左 / 上 / 右 / 下<b>${metrics.margins.join(' / ')} px</b></div>
-      <div>墨面重心 · 相对画布中心<b>${offsetLabel(metrics.centerOffsetPct)}</b></div>
+  return `<article id="mark-${i}" class="audit-article${findings.length ? ' has-findings' : ''}">
+    <div class="article-head">
+      <div><span class="mono idx-num">${idx(i)}</span><h2>${esc(mark.title)}</h2></div>
+      <span class="mono muted-meta">${esc(mark.name)} · ${findings.length ? findings.length + ' 项复核' : '无异常提示'}</span>
     </div>
-    <section class="analysis"><div><h3>实尺寸检查</h3>
-      <div class="scroll"><table><thead><tr><th>像素</th><th>浅底 / 深底</th><th>墨面</th><th>孔洞</th><th>细线占比</th></tr></thead>
+    <div class="grid">${stage(base.png,'原色 · 浅底')}${stage(base.png,'原色 · 深底',true)}${stage(mark.monoPng,'单色 · 保留透明度')}</div>
+    <div class="metrics">
+      <div><span>参照图 · ${base.width} × ${base.height} px</span><strong>${base.components} 块墨面 · ${base.holes} 个孔洞</strong></div>
+      <div><span>留白 · 左 / 上 / 右 / 下</span><strong>${metrics.margins.join(' / ')} px</strong></div>
+      <div><span>墨面重心 · 相对画布</span><strong>${offsetLabel(metrics.centerOffsetPct)}</strong></div>
+    </div>
+    <section class="analysis"><div><h3>实尺寸对照</h3>
+      <div class="table-wrap"><table><thead><tr><th>像素</th><th>浅 / 深</th><th>墨面</th><th>孔洞</th><th>细线</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
-      <details><summary>放大查看像素边缘</summary><div class="zoom">${zoom}</div></details></div>
-      <div><h3>建议复核 <small>${findings.length} 项</small></h3>${notes?'<ul>'+notes+'</ul>':'<p>未触发提示。请在实际载体上确认图形辨识度和字距。</p>'}</div>
+      <details open><summary>像素级放大检视</summary><div class="zoom">${zoom}</div></details></div>
+      <div><h3>建议复核 <small>${findings.length} 项</small></h3>${notes?'<ul>'+notes+'</ul>':'<p class="muted-note">未触发自动提示。请在实际投放载体上复核图形辨识度与字距。</p>'}</div>
     </section></article>`;
 }
 
 function comparePanel(marks,comparisons) {
   if (!comparisons.length) return '';
   const link = i=>`<a href="#mark-${i}">${idx(i)}　${esc(marks[i].title)}</a>`;
-  return `<section class="compare"><h2>轮廓重叠程度</h2>
-  <p>去除透明外边距后，将轮廓等比居中，计算相交面积占合并面积的比例。值越大，外形越接近。相同底板、配色版本或同一字标都可能提高比例。</p>
-  <div class="scroll"><table><thead><tr><th>方案</th><th>对照</th><th>交并比</th><th>观察</th></tr></thead>
+  return `<section class="compare"><div class="kicker">Silhouette Overlap · 轮廓重合校验</div>
+  <h2>轮廓重叠程度</h2>
+  <p class="lead-p">去除透明外边距后，将轮廓等比居中，计算相交面积占合并面积的比例。值越大，外形越接近。</p>
+  <div class="table-wrap"><table><thead><tr><th>方案</th><th>对照</th><th>交并比</th><th>观察</th></tr></thead>
   <tbody>${comparisons.map(c=>`<tr><td>${link(c.left)}</td><td>${link(c.right)}</td>
-    <td>${pct(c.iouPct)}</td><td>${c.similar?'<strong>轮廓相近</strong>':'—'}</td></tr>`).join('')}</tbody></table></div>
-  <p>若想拉开方向差异，可优先调整外轮廓、开口与负空间。该比较只涵盖本次输入，无法判断商标近似性或原创性。</p></section>`;
+    <td class="mono">${pct(c.iouPct)}</td><td>${c.similar?'<strong>轮廓相近</strong>':'—'}</td></tr>`).join('')}</tbody></table></div>
+  <p class="muted-note">该比较仅涵盖本次输入，无法判断商标近似性或原创性。</p></section>`;
 }
 
-const styles = `
-*{box-sizing:border-box}
-body{margin:0;background:#f7f6f0;color:#112f33;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
-main{max-width:1120px;margin:auto;padding:48px 32px;overflow-wrap:anywhere}
-h1,h2,h3,h4,p,figure,ul{margin:0}
-h1{font-size:clamp(30px,5vw,50px);letter-spacing:-.04em;font-weight:700}
-h2{font-size:24px;line-height:1.3} h3{font-size:18px;margin-bottom:14px} h4{font-size:15px}
-p,code,figcaption{color:#506461} p{margin:7px 0;font-size:14px}
-code,figcaption,small{font-size:13px} small{color:#8f411e;font-weight:600;padding-left:8px}
-.kicker{letter-spacing:.16em;color:#006b65;font-size:12px;font-weight:750}
-article,.compare,footer{border-top:2px solid #174345;padding:24px 0 32px;margin-top:24px}
-header{display:flex;align-items:center;gap:16px;margin-bottom:20px}
-.number{font-size:18px;color:white;background:#076965;text-align:center;line-height:46px;min-width:46px;border-radius:50%}
-.grid,.metrics,.zoom{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
-.stage,.pair span{display:grid;place-items:center;background:white}
-.stage{grid-template:minmax(0,1fr)/minmax(0,1fr);border-radius:8px;height:clamp(112px,18vw,210px);padding:20px}
-.stage img{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
-.dark{background:#112f33!important}figcaption{text-align:center;margin-top:6px}
-.metrics{margin:20px 0 26px;padding:20px;background:#e4eeea;border-radius:8px;font-size:13px;color:#385851}
-.metrics b{display:block;color:#0b4446;font-size:15px}
-.analysis{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4vw,48px)}
-.analysis>div{min-width:0}
-.scroll{overflow:auto}table{border-collapse:collapse;min-width:375px;width:100%;font-size:14px}
-th,td{text-align:center;border-bottom:1px solid #d7dfd9;padding:7px 3px}
-thead th{font-size:13px;color:#456462;font-weight:550}tr>*:first-child{text-align:left}
-.pair{display:flex;gap:4px;justify-content:center}.pair span{width:60px;height:60px;border-radius:5px}
-summary,a{cursor:pointer;color:#006863;text-underline-offset:4px}
-details{margin-top:16px} .zoom{margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
-.zoom .stage{padding:12px;height:146px}.zoom img{image-rendering:pixelated}
-ul{list-style:none;padding:0}li{border-left:3px solid #cc682d;padding:0 0 0 14px;margin-bottom:20px}
-li p{margin:2px 0}.action{color:#036762}strong{color:#9c461b}.compare table{margin:18px 0}
-footer{border-color:#b7c8c0;border-width:1px}footer p{font-size:13px}
-@media(max-width:830px){.analysis{grid-template-columns:1fr}main{padding:28px 18px}.stage{padding:12px}}
-@media(max-width:610px){.metrics{grid-template-columns:1fr}.grid{gap:5px}.grid .stage{padding:6px;height:96px}
-figcaption{font-size:12px}.compare table{table-layout:fixed}.compare td,.compare th{text-align:left}}
-@media print{body{background:white;print-color-adjust:exact}main{padding:0}.scroll{overflow:visible}
-.grid,li,tr,.metrics,header{break-inside:avoid}h2,h3,header{break-after:avoid}details{display:none}article{break-before:page}
-article:first-of-type{break-before:auto}}
+const styles = TOKENS_CSS + `
+.topbar-static{border-bottom:1px solid var(--hairline);height:48px;display:flex;align-items:center}
+.topbar-static .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand-mark{font-family:var(--font-display);font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.kicker{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.audit-hero{padding-block:clamp(32px,5vw,64px);border-bottom:1px solid var(--hairline)}
+.audit-hero h1{margin:0 0 12px;font-family:var(--font-display);font-size:clamp(26px,3.6vw,44px);font-weight:500;letter-spacing:-.025em;line-height:1.15}
+.lead-p{margin:0;color:var(--muted);max-width:62ch}
+.hero-showcase{margin-top:28px;background:var(--white);border:1px solid var(--hairline);padding:clamp(20px,4vw,44px);display:flex;align-items:center;justify-content:center;min-height:clamp(160px,24vh,260px)}
+.hero-showcase img{max-width:min(100%,460px);max-height:180px;width:auto;height:auto;object-fit:contain;display:block}
+.controls-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;padding-block:16px;border-bottom:1px solid var(--hairline);font-size:13px}
+.ctrl-group{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ctrl-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ctrl-opt{cursor:pointer;color:var(--muted);padding-bottom:2px;border-bottom:1px solid transparent}
+.ctrl-opt:hover{color:var(--ink)}
+.sr-radio{position:absolute;opacity:0;pointer-events:none}
+#bg-light:checked ~ .controls-bar label[for="bg-light"],
+#bg-dark:checked ~ .controls-bar label[for="bg-dark"],
+#bg-gray:checked ~ .controls-bar label[for="bg-gray"],
+#flt-all:checked ~ .controls-bar label[for="flt-all"],
+#flt-warn:checked ~ .controls-bar label[for="flt-warn"]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+#bg-dark:checked ~ .audit-hero .hero-showcase,
+#bg-dark:checked ~ .audit-article .stage:not(.is-dark),
+#bg-dark:checked ~ .audit-article .zoom .stage{background:var(--darkroom);border-color:var(--darkroom-hairline)}
+#bg-gray:checked ~ .audit-hero .hero-showcase,
+#bg-gray:checked ~ .audit-article .stage:not(.is-dark),
+#bg-gray:checked ~ .audit-article .zoom .stage{background:var(--neutral-stage)}
+#flt-warn:checked ~ .audit-article:not(.has-findings){display:none}
+.audit-article,.compare,footer{padding-block:clamp(32px,5vw,56px);border-bottom:1px solid var(--hairline)}
+.article-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.article-head>div{display:flex;align-items:baseline;gap:12px}
+.idx-num{font-size:12px;color:var(--muted)}
+.muted-meta,.muted-note{font-size:12px;color:var(--muted)}
+h2{margin:0;font-family:var(--font-display);font-size:clamp(20px,2.2vw,28px);font-weight:500;letter-spacing:-.02em}
+h3{margin:0 0 14px;font-size:15px;font-weight:500}
+h4{margin:0 0 4px;font-size:14px;font-weight:500}
+small{color:var(--warn-ink);font-family:var(--font-mono);font-size:12px;padding-left:6px}
+.grid,.metrics,.zoom{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.stage,.pair span{display:grid;place-items:center;background:var(--white);border:1px solid var(--hairline)}
+.stage{height:clamp(120px,18vw,200px);padding:20px}
+.stage img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.is-dark{background:var(--darkroom)!important;border-color:var(--darkroom-hairline)!important}
+figcaption{text-align:center;margin-top:8px;font-size:12px;color:var(--muted)}
+figure{margin:0}
+.metrics{margin:20px 0 28px;padding:18px 0;border-top:1px solid var(--hairline);border-bottom:1px solid var(--hairline)}
+.metrics span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.metrics strong{font-family:var(--font-mono);font-size:14px;font-weight:500}
+.analysis{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.table-wrap{width:100%;overflow-x:hidden}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:center;border-bottom:1px solid var(--hairline);padding:10px 4px}
+thead th{font-size:11px;letter-spacing:.04em;color:var(--muted);font-weight:500}
+tr>*:first-child{text-align:left;font-family:var(--font-mono);font-size:12px}
+.pair{display:flex;gap:4px;justify-content:center}
+.pair span{width:46px;height:46px;padding:4px}
+.pair img{max-width:100%;max-height:100%;object-fit:contain}
+summary{cursor:pointer;font-size:13px;color:var(--muted);padding-top:14px}
+summary:hover{color:var(--ink)}
+.zoom{margin-top:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.zoom .stage{padding:12px;height:132px}
+.zoom img{image-rendering:pixelated}
+ul{list-style:none;padding:0;margin:0}
+li{border-left:2px solid var(--warn-ink);padding-left:14px;margin-bottom:18px}
+li p{margin:3px 0;font-size:13px;color:var(--muted)}
+.action{color:var(--ink)}
+strong{font-weight:600}
+.compare table{margin:16px 0}
+footer{border-bottom:0}
+footer h3{font-size:14px;margin-bottom:10px}
+footer p{margin:6px 0;font-size:12px;color:var(--muted);max-width:74ch}
+@media(max-width:860px){.analysis{grid-template-columns:1fr}.grid,.metrics{grid-template-columns:1fr}}
+@media(max-width:520px){
+  .pair span{width:34px;height:34px}
+  th,td{padding:8px 2px;font-size:12px}
+  .zoom{grid-template-columns:1fr 1fr}
+}
+@media print{
+  @page{margin:14mm 16mm}
+  body{background:#fff!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .controls-bar,.topbar-static{display:none}
+  .audit-article{break-inside:avoid}
+}
 `;
 
 export function auditHtml(report) {
   const {marks,comparisons} = report;
+  const lead = marks[0];
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
-<title>标志检查报告</title><style>${styles}</style></head>
-<body><main><div class="kicker">LOGO GENERATOR　/　${marks.length} 个文件</div>
-<h1>标志检查报告</h1><p>先看实尺寸，再对照 512 px 参照图确认孔洞、笔画和单色边界。小图按原始像素显示，建议浏览器缩放保持 100%。</p>
+<title>光学尺度与细节检视</title><style>${styles}</style></head>
+<body>
+<header class="topbar-static"><div class="wrap"><span class="brand-mark">OPTICAL AUDIT</span><span class="mono muted-meta">${String(marks.length).padStart(2,'0')} STUDIES</span></div></header>
+<main class="wrap">
+<input class="sr-radio" type="radio" name="audit-bg" id="bg-light" checked>
+<input class="sr-radio" type="radio" name="audit-bg" id="bg-dark">
+<input class="sr-radio" type="radio" name="audit-bg" id="bg-gray">
+<input class="sr-radio" type="radio" name="audit-flt" id="flt-all" checked>
+<input class="sr-radio" type="radio" name="audit-flt" id="flt-warn">
+<section class="audit-hero">
+  <div class="kicker">Optical Inspection · 小尺寸与轮廓校验</div>
+  <h1>标志细节检视报告</h1>
+  <p class="lead-p">先看实尺寸像素采样，再对照 512 px 参照图确认孔洞、笔画与单色边界。建议在 100% 缩放下目视复核。</p>
+  ${lead ? `<div class="hero-showcase">${pic(lead.samples.at(-1).png, lead.title)}</div>` : ''}
+</section>
+<div class="controls-bar">
+  <div class="ctrl-group">
+    <span class="ctrl-label">画布底色</span>
+    <label class="ctrl-opt" for="bg-light">美术纸白</label>
+    <label class="ctrl-opt" for="bg-dark">暗房墨黑</label>
+    <label class="ctrl-opt" for="bg-gray">中性灰</label>
+  </div>
+  <div class="ctrl-group">
+    <span class="ctrl-label">告警筛选</span>
+    <label class="ctrl-opt" for="flt-all">全部 (${marks.length})</label>
+    <label class="ctrl-opt" for="flt-warn">仅看需复核 (${marks.filter(m => m.findings.length > 0).length})</label>
+  </div>
+</div>
 ${comparePanel(marks,comparisons)}${marks.map(markPanel).join('')}
-<footer><h3>如何解读</h3>
-<p>每张图从 SVG 独立渲染。以参照图最高不透明度的一半为阈值，相邻或对角相接的像素视为同一块墨面。四向不通外部的空白计为孔洞。抗锯齿、透明叠色和内置背景会影响计数。</p>
-<p>细线占比估计缩小后局部宽度不足 1 px 的墨面比例。取横、竖和两条斜向截线中最短者，尖角也会计入。重心仅按不透明度加权。单色预览统一墨色，保留原来的不透明度。</p>
-<p>提示用于定位需要目视复核的细节。细线占比达到 8%、重心单轴偏移达到 8%、边距不足 2% 或轮廓交并比达到 85% 时会提示。刻意的不对称、满版底色和超小字标请结合用途判断。</p>
+<footer><h3>检视口径说明</h3>
+<p>每张样本均从原始矢量独立渲染。以参照图最高不透明度的一半为阈值，相邻或对角相接的像素视为同一块墨面，四向不通外部的空白计为孔洞。</p>
+<p>细线占比估计缩小后局部宽度不足 1 px 的墨面比例（尖角亦计入）；重心仅按不透明度加权；单色预览统一墨色并保留原有透明度。提示项用于辅助定位复核细节，刻意的不对称与满版底色请结合实际用途判断。</p>
 </footer></main></body></html>`;
 }

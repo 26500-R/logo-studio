@@ -1,8 +1,9 @@
 // Packaging is entirely in memory. The CLI decides whether a destination may be written.
 import {dependency, parseSvgBytes} from './svg.mjs';
-
-const escape = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;')
-  .replaceAll('>','&gt;').replaceAll('"','&quot;');
+import {
+  esc as escape, STUDIO_CSS, STUDIO_CLIENT_JS,
+  renderTopbar, renderToolboxDrawer, renderLightbox
+} from './studio-ui.mjs';
 const pad = n => String(n).padStart(2,'0');
 const inks = {original: null, black: '#000000', white: '#FFFFFF'};
 const names = {original:'原色', black:'单色黑', white:'反白'};
@@ -141,45 +142,490 @@ function favicon(frames) {
 }
 
 function proof(title, entries) {
-  const sections=entries.map(entry=>{
-    const {folder,number,colors}=entry;
-    const views=Object.keys(inks).map(key=>{
-      const path=folder+'/svg/'+key+'.svg';
-      const tone=key==='white' || (key==='original' && entry.lightInk) ? ' dark' : '';
-      return '<figure><a class="proof'+tone+'" href="'+path+'"><img alt="'+names[key]+'" src="'+path+'"></a>'+
-        '<figcaption><a href="'+path+'" download>'+names[key]+' SVG</a>　'+entry.files
-          .filter(f=>f.variant===key && f.path.endsWith('.png'))
-          .map(f=>'<a href="'+f.path+'" download>'+f.width+'×'+f.height+'</a>').join('　')+'</figcaption></figure>';
-    }).join('');
-    const swatches=colors.map(({hex,rgba,token})=>
-      '<li><i style="background:'+hex+'"></i><div><b>'+hex+'</b><br>RGB '+rgba.slice(0,3).join(' · ')+
-      (rgba[3]===255?'':'　A '+rgba[3]+'/255')+'<br>'+token+'</div></li>').join('');
-    return '<section><h2><span>'+number+'</span>'+escape(entry.title)+'</h2><p>'+escape(entry.description)+'</p>'+
-      '<div class="row">'+views+'</div><ul>'+swatches+'</ul>'+
-      (entry.favicon ? '<p><a href="'+folder+'/favicon.ico" download>网站图标　16 / 32 / 48 / 256 px</a></p>' : '')+
-      entry.notes.map(n=>'<p>'+escape(n)+'</p>').join('')+'</section>';
+  const first = entries[0];
+  const isCompact = e => e.viewBox[2] / e.viewBox[3] < 1.5;
+  const kindLabel = e => {
+    const r = e.viewBox[2] / e.viewBox[3];
+    return r > 1.35 ? '横版 · Wordmark' : r < 0.9 ? '竖版 · Vertical' : '方形 · Emblem';
+  };
+  const palette = [];
+  const seenHex = new Set();
+  for (const entry of entries) {
+    for (const c of entry.colors) {
+      if (!seenHex.has(c.hex)) {
+        seenHex.add(c.hex);
+        palette.push({...c, source: entry.title});
+      }
+    }
+  }
+
+  // Pick best candidates for application mockups: prefer square/compact for App Icon if available
+  const iconEntry = entries.find(e => e.viewBox[2] === e.viewBox[3]) || entries.find(isCompact) || first;
+  const wideEntry = entries.find(e => !isCompact(e)) || first;
+
+  const clientEntries = entries.map(e => ({
+    number: e.number,
+    folder: e.folder,
+    title: e.title,
+    description: e.description || '品牌视觉识别核心矢量资产，支持原色、单色黑与反白多媒介输出。',
+    viewBox: e.viewBox,
+    kindLabel: kindLabel(e),
+    isCompact: isCompact(e),
+    lightInk: e.lightInk,
+    favicon: e.favicon,
+    notes: e.notes,
+    svg: {
+      original: e.folder + '/svg/original.svg',
+      black: e.folder + '/svg/black.svg',
+      white: e.folder + '/svg/white.svg'
+    },
+    pngs: e.files
+      .filter(f => f.path.endsWith('.png'))
+      .map(f => ({path: f.path, variant: f.variant, width: f.width, height: f.height}))
+  }));
+
+  const deliveryRows = entries.map(entry => {
+    const svgLinks = Object.keys(inks).map(key =>
+      `<a class="text-action" href="${entry.folder}/svg/${key}.svg" download>${names[key]} SVG</a>`
+    ).join('');
+    const pngLinks = entry.files
+      .filter(f => f.variant === 'original' && f.path.endsWith('.png'))
+      .map(f => `<a class="text-action" href="${f.path}" download>${f.width}×${f.height}</a>`)
+      .join('');
+    const icoLink = entry.favicon
+      ? `<a class="text-action" href="${entry.folder}/favicon.ico" download>favicon.ico</a>`
+      : '';
+    const notesHtml = entry.notes.length
+      ? `<div style="width:100%;font-size:12px;color:var(--warn-ink);margin-top:4px;">${entry.notes.map(n => escape(n)).join(' · ')}</div>`
+      : '';
+    return `
+      <div class="delivery-row">
+        <div>
+          <span class="delivery-label"><span class="mono" style="opacity:.6;margin-right:8px;">${entry.number}</span>${escape(entry.title)}</span>
+          <span class="delivery-sub">${escape(kindLabel(entry))}</span>
+        </div>
+        <div class="delivery-actions">${svgLinks}${pngLinks}${icoLink}</div>
+        ${notesHtml}
+      </div>
+    `;
   }).join('');
+
+  const body = `
+    ${renderTopbar({
+      brand: title,
+      links: [
+        {href: '#hero', label: '主标'},
+        {href: '#lockups', label: '体系'},
+        ...(palette.length ? [{href: '#chromatic', label: '色彩'}] : []),
+        {href: '#applications', label: '应用'},
+        {href: '#delivery', label: '交付'}
+      ],
+      hasToolbox: true
+    })}
+    <main id="top">
+      <section class="hero-wall" id="hero" data-bg="${first.lightInk ? 'dark' : 'light'}">
+        <div class="wrap hero-stage">
+          <div class="hero-logo-frame ${isCompact(first) ? 'is-compact-ratio' : ''}" id="heroLogoFrame" role="button" tabindex="0" aria-label="放大查看主标">
+            <img id="heroLogoImg" src="${first.folder}/svg/original.svg" alt="${escape(first.title)}">
+            <div class="guides-layer" aria-hidden="true"><div class="guides-h"></div></div>
+          </div>
+        </div>
+        <div class="wrap hero-foot">
+          <div class="hero-lead-row">
+            <p class="hero-lead" id="heroLead">${escape(clientEntries[0].description)}</p>
+            <span class="hero-caption-note" id="heroCaptionNote">${first.number} / ${escape(first.title)}</span>
+          </div>
+          <div class="catalogue-bar">
+            <div class="catalogue-list" id="heroSwitcher" role="tablist" aria-label="交付资产切换"></div>
+            <div class="delivery-actions">
+              <a class="text-action" id="heroSvgDl" href="${first.folder}/svg/original.svg" download>下载原稿 SVG</a>
+              <a class="text-action" href="colors.css" download>colors.css</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="spread-section" id="lockups">
+        <div class="wrap spread-grid">
+          <div class="darkroom-plate" id="spreadPlate" data-bg="dark">
+            <div class="darkroom-plate-head">
+              <span id="plateAssetNum">ASSET ${first.number}</span>
+              <div style="display:flex;gap:14px;">
+                <button type="button" class="text-action" data-plate-ink="white" style="color:inherit;">反白</button>
+                <button type="button" class="text-action" data-plate-ink="original" style="color:inherit;">原色</button>
+                <button type="button" class="text-action" data-plate-ink="black" style="color:inherit;">单色黑</button>
+              </div>
+            </div>
+            <div class="darkroom-plate-stage" id="plateLogoStage" role="button" tabindex="0" aria-label="在灯箱中查看当前资产">
+              <img id="plateLogoImg" src="${first.folder}/svg/white.svg" alt="${escape(first.title)}">
+            </div>
+            <div class="darkroom-plate-foot">
+              <span id="plateTitle">${escape(first.title)}</span>
+              <span id="plateVariantLabel" class="mono">WHITE VARIANT</span>
+            </div>
+          </div>
+
+          <div class="editorial-col">
+            <div>
+              <div class="kicker">Brand Architecture · 交付资产体系</div>
+              <h2 class="editorial-title">${escape(title)}<br>矢量与多媒介规范</h2>
+              <p class="editorial-copy" id="spreadDesc">${escape(clientEntries[0].description)}</p>
+            </div>
+            <div class="lockup-index" id="lockupIndex" role="tablist" aria-label="资产目录"></div>
+          </div>
+        </div>
+      </section>
+
+      ${palette.length ? `
+      <section class="chromatic-section" id="chromatic">
+        <div class="wrap chromatic-head">
+          <div>
+            <div class="kicker">Chromatic Immersion · 品牌色彩系统</div>
+            <h2>标准色值与变量</h2>
+          </div>
+          <span class="chromatic-hint">点击任意色带静默复制色值与 CSS 变量</span>
+        </div>
+        <div class="color-bands" id="colorBands"></div>
+      </section>` : ''}
+
+      <section class="apps-section" id="applications">
+        <div class="wrap">
+          <div class="apps-intro">
+            <div>
+              <div class="kicker">Applications &amp; Clear Space · 真实媒介与留白</div>
+              <h2>跨媒介比例与最小尺度校验</h2>
+            </div>
+            <p>所有交付版本在深底唱片封套、浅底网页导航、应用图标与棉纸名片上保持一致的几何张力，四周建议保留至少四分之一短边的安全留白。</p>
+          </div>
+          <div class="apps-spread">
+            <div class="vinyl-plate">
+              <div class="vinyl-meta-top">
+                <span>${escape(title)} · EDITION</span>
+                <span class="mono">ARCHIVE 01</span>
+              </div>
+              <div class="vinyl-center">
+                <img src="${first.folder}/svg/${first.lightInk ? 'original' : 'white'}.svg" alt="${escape(first.title)}">
+              </div>
+              <div class="vinyl-meta-bottom">
+                <span>${escape(first.title)}</span>
+                <span class="mono">${escape(kindLabel(first))}</span>
+              </div>
+            </div>
+
+            <div class="apps-right-stack">
+              <div class="specimen-block">
+                <div class="specimen-label"><span>网页导航栏</span><span class="mono">HEADER</span></div>
+                <div class="mock-webnav">
+                  <div class="mock-webnav-logo">
+                    <img src="${wideEntry.folder}/svg/${wideEntry.lightInk ? 'black' : 'original'}.svg" alt="${escape(wideEntry.title)}">
+                  </div>
+                  <div class="mock-webnav-links">
+                    <span>Overview</span><span>Works</span><span>Archive</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="specimen-block">
+                <div class="specimen-label"><span>桌面图标与棉纸名片</span><span>实体触感</span></div>
+                <div class="mock-devices-row">
+                  <div class="app-icon-tile">
+                    <img src="${iconEntry.folder}/svg/${iconEntry.lightInk ? 'original' : 'white'}.svg" alt="${escape(iconEntry.title)}">
+                  </div>
+                  <div class="cotton-card">
+                    <div class="cotton-card-info">${escape(title)}<br>OFFICIAL BRAND ARCHIVE</div>
+                    <div class="cotton-card-logo">
+                      <img src="${first.folder}/svg/${first.lightInk ? 'black' : 'original'}.svg" alt="${escape(first.title)}">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="specimen-block">
+                <div class="specimen-label"><span>安全留白与极小尺度清晰度</span><span class="mono">48 / 24 / 16 px</span></div>
+                <div class="clearspace-diagram">
+                  <div class="clearspace-box">
+                    <img src="${first.folder}/svg/${first.lightInk ? 'black' : 'original'}.svg" alt="${escape(first.title)}">
+                  </div>
+                  <div class="optical-scale-row">
+                    ${[48, 24, 16].map(s => `
+                      <div class="optical-sample">
+                        <img src="${iconEntry.folder}/svg/${iconEntry.lightInk ? 'black' : 'original'}.svg" width="${s}" height="${s}" style="object-fit:contain;" alt="${s}px">
+                        <span>${s} px</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="colophon-section" id="delivery">
+        <div class="wrap colophon-grid">
+          <div>
+            <div class="kicker">Colophon · 资产交付目录</div>
+            <h2 class="colophon-title">离线无损资产清单</h2>
+            <p class="colophon-note">PNG 沿用原稿透明度，反白版本置于暗房预览。请在实际投放尺寸复核自动单色版的细节。</p>
+          </div>
+          <div class="delivery-table">
+            ${deliveryRows}
+            <div class="delivery-row">
+              <div><span class="delivery-label">品牌色彩变量表</span><span class="delivery-sub">CSS Custom Properties</span></div>
+              <div class="delivery-actions">
+                <a class="text-action" href="colors.css" download>下载 colors.css</a>
+                <a class="text-action" href="manifest.json" download>manifest.json</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="wrap colophon-foot">
+          <span>${escape(title)} · 交付门户 (${entries.length} 份源稿)</span>
+          <span class="mono">GALLERY MONOGRAPH · PACKED ARCHIVE</span>
+        </div>
+      </section>
+    </main>
+    ${renderToolboxDrawer({
+      hasInk: true,
+      hasGuides: true,
+      hasCssDownload: true,
+      specsTitle: '当前资产参数',
+      shortcuts: [
+        ['切换资产', '← / →'],
+        ['画布底色', 'B'],
+        ['原色/黑白', 'I'],
+        ['参考线', 'G'],
+        ['全屏灯箱', 'F'],
+        ['工具箱', 'T'],
+        ['打印/PDF', 'P']
+      ]
+    })}
+    ${renderLightbox({hasInk: true})}
+  `;
+
   return `<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(title)} · 标志交付</title><style>
-*{box-sizing:border-box}body{margin:auto;max-width:1140px;padding:4vw 5vw;color:#1f302f;background:#f5f4ef;font:15px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}
-h1,h2,p,figure{margin:0}h1{font-size:clamp(30px,5vw,58px);line-height:1.2;letter-spacing:-.025em}h2{font-size:23px}
-h2 span,footer,header{font:12px/1.6 ui-monospace,monospace;letter-spacing:.1em;color:#566663}header{margin-bottom:16px}h2 span{margin-right:16px}
-p{margin-top:8px;color:#475755}section{margin:36px 0;border-top:1px solid #cbd2cd;padding-top:24px}
-.row{margin-top:24px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.proof{aspect-ratio:4/3;display:grid;place-items:center;background:white;grid-template:100%/100%}.dark{background:#1c2729}
-img{width:68%;height:58%;object-fit:contain;display:block}figcaption{font-size:13px;margin:10px 0}
-a{color:inherit;text-underline-offset:3px;text-decoration-color:#98aaa3;display:inline-block}a:hover{color:#00775e}
-ul{display:flex;gap:18px 28px;flex-wrap:wrap;list-style:none;margin:16px 0;padding:0}
-li{display:flex;gap:12px;align-items:center;font:12px/1.6 ui-monospace,monospace}i{width:54px;height:54px;border-radius:50%;border:1px solid #0001}b{font-size:14px}
-@media(max-width:670px){.row{grid-template-columns:1fr}}
-@media print{section{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
-</style></head><body>
-<header>标志交付　/　${entries.length} 份源稿</header><h1>${escape(title)}</h1>
-<p>点击图形查看 SVG，点击尺寸下载 PNG。下方列出源稿中声明的颜色。<a href="colors.css" download>下载 CSS 色值</a></p>
-${sections}
-<footer>PNG 沿用原稿透明度。反白图置于深底预览。请在实际尺寸检查自动单色版的细节。</footer>
-</body></html>`;
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escape(title)} · 标志交付画册</title>
+<style>${STUDIO_CSS}</style>
+</head>
+<body>
+${body}
+<script>
+(() => {
+  "use strict";
+  const ENTRIES = ${JSON.stringify(clientEntries).replaceAll('<', '\\u003c')};
+  const PALETTE = ${JSON.stringify(palette.map(c => ({hex: c.hex, rgba: c.rgba, token: c.token, source: c.source}))).replaceAll('<', '\\u003c')};
+  const state = {
+    idx: 0,
+    plateInk: ENTRIES[0].lightInk ? "original" : "white",
+    bg: ENTRIES[0].lightInk ? "dark" : "light",
+    bgManual: false,
+    ink: "original",
+    guides: false,
+    drawerOpen: false,
+    lbOpen: false,
+    lbBg: "dark",
+    lbInk: "original",
+    lbZoom: 1
+  };
+
+  ${STUDIO_CLIENT_JS}
+
+  function effectiveBg(entry) {
+    if (state.bgManual) return state.bg;
+    if (state.ink === "white") return "dark";
+    if (state.ink === "black") return "light";
+    return entry.lightInk ? "dark" : "light";
+  }
+
+  function isLightRgb(rgba) {
+    return (0.2126 * rgba[0] + 0.7152 * rgba[1] + 0.0722 * rgba[2]) > 152;
+  }
+
+  function renderAll() {
+    const entry = ENTRIES[state.idx];
+    state.bg = effectiveBg(entry);
+    const hero = $("#hero");
+    hero.dataset.bg = state.bg;
+    hero.classList.toggle("show-guides", state.guides);
+
+    const frame = $("#heroLogoFrame");
+    frame.classList.toggle("is-compact-ratio", entry.isCompact);
+    $("#heroLogoImg").src = entry.svg[state.ink];
+    $("#heroLogoImg").alt = entry.title;
+    $("#heroLead").textContent = entry.description;
+    $("#heroCaptionNote").textContent = entry.number + " / " + entry.title;
+    $("#heroSvgDl").href = entry.svg[state.ink];
+
+    $("#heroSwitcher").innerHTML = ENTRIES.map((e, i) => \`
+      <button type="button" class="cat-item \${state.idx === i ? "is-active" : ""}" data-entry-idx="\${i}" role="tab" aria-selected="\${state.idx === i}">
+        <span class="cat-num">\${e.number}</span><span>\${e.title}</span>
+      </button>
+    \`).join("");
+
+    // Section 2 darkroom spread
+    const plate = $("#spreadPlate");
+    plate.dataset.bg = state.plateInk === "black" ? "light" : "dark";
+    $("#plateAssetNum").textContent = "ASSET " + entry.number;
+    $("#plateLogoImg").src = entry.svg[state.plateInk];
+    $("#plateTitle").textContent = entry.title;
+    $("#plateVariantLabel").textContent = state.plateInk.toUpperCase() + " VARIANT";
+    $("#spreadDesc").textContent = entry.description;
+
+    $("#lockupIndex").innerHTML = ENTRIES.map((e, i) => \`
+      <button type="button" class="lockup-row \${state.idx === i ? "is-active" : ""}" data-entry-idx="\${i}" role="tab" aria-selected="\${state.idx === i}">
+        <span class="lockup-row-left">
+          <span class="lockup-row-num">\${e.number}</span>
+          <span class="lockup-row-title">\${e.title}</span>
+        </span>
+        <span class="lockup-row-sub">\${e.kindLabel}</span>
+      </button>
+    \`).join("");
+
+    $("#drawerSpecList").innerHTML = \`
+      <div class="spec-item"><span>当前资产</span><strong>\${entry.number} \${entry.title}</strong></div>
+      <div class="spec-item"><span>ViewBox</span><strong>\${entry.viewBox.join(" ")}</strong></div>
+      <div class="spec-item"><span>网站图标</span><strong>\${entry.favicon ? "包含 favicon.ico" : "非方形"}</strong></div>
+    \`;
+
+    $$("#bgControls .drawer-opt").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.bg === state.bg)));
+    $$("#inkControls .drawer-opt").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ink === state.ink)));
+    $("#btnGuides").setAttribute("aria-pressed", String(state.guides));
+  }
+
+  if (PALETTE.length && $("#colorBands")) {
+    $("#colorBands").innerHTML = PALETTE.map((c, i) => {
+      const text = isLightRgb(c.rgba) ? "#111110" : "#F5F3EE";
+      return \`
+        <button type="button" class="color-band" data-color-idx="\${i}" style="background:\${c.hex};color:\${text};border-top:1px solid rgba(17,17,16,0.08);">
+          <div class="color-band-inner">
+            <span class="color-band-name">\${c.source} · \${c.token}</span>
+            <span class="color-band-spec">\${c.hex}</span>
+            <span class="color-band-spec">RGB(\${c.rgba.slice(0, 3).join(", ")})</span>
+            <span class="color-band-feedback">COPY</span>
+          </div>
+        </button>
+      \`;
+    }).join("");
+  }
+
+  function setDrawer(open) {
+    state.drawerOpen = open;
+    $("#studioDrawer").classList.toggle("is-open", open);
+    $("#studioDrawer").setAttribute("aria-hidden", String(!open));
+    $("#drawerBackdrop").classList.toggle("is-open", open);
+    $("#btnOpenToolbox").setAttribute("aria-expanded", String(open));
+  }
+
+  function openLightbox(inkOverride, bgOverride) {
+    state.lbOpen = true;
+    state.lbBg = bgOverride || state.bg;
+    state.lbInk = inkOverride || state.ink;
+    state.lbZoom = 1;
+    renderLightbox();
+    $("#lightbox").classList.add("is-open");
+    $("#lightbox").setAttribute("aria-hidden", "false");
+  }
+
+  function closeLightbox() {
+    state.lbOpen = false;
+    $("#lightbox").classList.remove("is-open");
+    $("#lightbox").setAttribute("aria-hidden", "true");
+  }
+
+  function renderLightbox() {
+    const entry = ENTRIES[state.idx];
+    $("#lightbox").dataset.bg = state.lbBg;
+    $("#lbTitle").textContent = entry.number + " · " + entry.title;
+    $("#lbCaption").textContent = entry.description;
+    const inner = $("#lbStageInner");
+    inner.innerHTML = '<img src="' + entry.svg[state.lbInk] + '" alt="' + entry.title + '">';
+    inner.style.transform = "scale(" + state.lbZoom + ")";
+    $("#lbZoomVal").textContent = Math.round(state.lbZoom * 100) + "%";
+  }
+
+  document.addEventListener("click", e => {
+    const entryBtn = e.target.closest("[data-entry-idx]");
+    if (entryBtn) { state.idx = Number(entryBtn.dataset.entryIdx); renderAll(); return; }
+
+    const plateBtn = e.target.closest("[data-plate-ink]");
+    if (plateBtn) { state.plateInk = plateBtn.dataset.plateInk; renderAll(); return; }
+
+    const band = e.target.closest("[data-color-idx]");
+    if (band) {
+      const c = PALETTE[Number(band.dataset.colorIdx)];
+      copyText(c.hex + " / rgb(" + c.rgba.slice(0, 3).join(", ") + ") / var(" + c.token + ")", c.hex).then(ok => {
+        if (!ok) return;
+        band.classList.add("is-copied");
+        const fb = band.querySelector(".color-band-feedback");
+        fb.textContent = "COPIED";
+        setTimeout(() => { band.classList.remove("is-copied"); fb.textContent = "COPY"; }, 1200);
+      });
+      return;
+    }
+
+    if (e.target.closest("#btnDownloadCss")) {
+      const a = document.createElement("a");
+      a.href = "colors.css";
+      a.download = "colors.css";
+      a.click();
+      showToast("已下载 colors.css");
+      return;
+    }
+
+    const bgOpt = e.target.closest("#bgControls [data-bg]");
+    if (bgOpt) { state.bgManual = true; state.bg = bgOpt.dataset.bg; renderAll(); return; }
+
+    const inkOpt = e.target.closest("#inkControls [data-ink]");
+    if (inkOpt) { state.ink = inkOpt.dataset.ink; state.bgManual = false; renderAll(); return; }
+  });
+
+  $("#heroLogoFrame").addEventListener("click", () => openLightbox());
+  $("#plateLogoStage").addEventListener("click", () => openLightbox(state.plateInk, state.plateInk === "black" ? "light" : "dark"));
+  $("#btnOpenToolbox").addEventListener("click", () => setDrawer(!state.drawerOpen));
+  $("#btnCloseToolbox").addEventListener("click", () => setDrawer(false));
+  $("#drawerBackdrop").addEventListener("click", () => setDrawer(false));
+  $("#btnGuides").addEventListener("click", () => { state.guides = !state.guides; renderAll(); });
+  $("#btnLightbox").addEventListener("click", () => { setDrawer(false); openLightbox(); });
+  $("#btnPrint").addEventListener("click", () => { setDrawer(false); window.print(); });
+  $("#lbClose").addEventListener("click", closeLightbox);
+  $("#lbBgBtn").addEventListener("click", () => { state.lbBg = cycleBg(state.lbBg); renderLightbox(); });
+  $("#lbInkBtn").addEventListener("click", () => { state.lbInk = cycleInk(state.lbInk); renderLightbox(); });
+  $("#lbZoomIn").addEventListener("click", () => { state.lbZoom = Math.min(3, +(state.lbZoom + 0.25).toFixed(2)); renderLightbox(); });
+  $("#lbZoomOut").addEventListener("click", () => { state.lbZoom = Math.max(0.5, +(state.lbZoom - 0.25).toFixed(2)); renderLightbox(); });
+
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+    const k = e.key.toLowerCase();
+    if (e.key === "Escape") {
+      if (state.lbOpen) return closeLightbox();
+      if (state.drawerOpen) return setDrawer(false);
+    }
+    if (state.lbOpen) {
+      if (k === "b") { state.lbBg = cycleBg(state.lbBg); renderLightbox(); }
+      if (k === "i") { state.lbInk = cycleInk(state.lbInk); renderLightbox(); }
+      if (k === "+" || k === "=") { state.lbZoom = Math.min(3, +(state.lbZoom + 0.25).toFixed(2)); renderLightbox(); }
+      if (k === "-") { state.lbZoom = Math.max(0.5, +(state.lbZoom - 0.25).toFixed(2)); renderLightbox(); }
+      return;
+    }
+    if (e.key === "ArrowRight") { state.idx = (state.idx + 1) % ENTRIES.length; renderAll(); }
+    else if (e.key === "ArrowLeft") { state.idx = (state.idx - 1 + ENTRIES.length) % ENTRIES.length; renderAll(); }
+    else if (k === "b") { state.bgManual = true; state.bg = cycleBg(state.bg); renderAll(); }
+    else if (k === "i") { state.ink = cycleInk(state.ink); state.bgManual = false; renderAll(); }
+    else if (k === "g") { state.guides = !state.guides; renderAll(); }
+    else if (k === "f") { openLightbox(); }
+    else if (k === "t") { setDrawer(!state.drawerOpen); }
+    else if (k === "p") { e.preventDefault(); window.print(); }
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>`;
 }
 
 export async function pack(marks,{sizes,title}={}) {

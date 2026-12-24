@@ -2,6 +2,7 @@
 import {readFileSync,statSync} from 'node:fs';
 import {basename,extname} from 'node:path';
 import {dependency,parseLogo,parseSvgBytes} from './svg.mjs';
+import {STUDIO_CSS, renderTopbar, esc} from './studio-ui.mjs';
 
 const maxSide=1536;
 const round=(n,d=3)=>Number(n.toFixed(d));
@@ -297,14 +298,166 @@ export async function compare(file1,file2,{format='html'}={}) {
     meanRgbChange:intersection?round(delta/intersection):null,changedColorPixels:changed,
     regions:missing+intersection?colorRegions(a,b):[],heatmap:await png(heat)};
   if(format==='json') return json(report);
-  const panels=[['01 / 原图',await png(a),file1],['02 / 候选',await png(b),file2],['03 / 差异',report.heatmap,'']];
-  return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
-    '<title>轮廓与色差</title><style>body{margin:4vw;font:16px/1.7 system-ui,sans-serif;color:#171622;background:#f4f2ea}header{font-size:13px;font-weight:700}h1{font-size:clamp(34px,6vw,104px);letter-spacing:-.04em;line-height:1.1;margin:.3em 0}.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px}figure{margin:0}img{width:100%;aspect-ratio:1;object-fit:contain;background:repeating-conic-gradient(#eee 0 25%,white 0 50%) 0/16px 16px}figcaption{overflow-wrap:anywhere}i{display:inline-block;width:.8em;height:.8em;margin-right:.4em}small{display:block;max-width:68em}b{font-weight:700;margin-right:1em}</style>'+
-    '<header>LOGO GENERATOR 3.0　 /　 COMPARE　 /　 '+w+' × '+h+'</header><h1>'+report.iouPct+'% 轮廓重合</h1>'+
-    '<p><b>封闭孔洞 '+report.reference.holes+' → '+report.candidate.holes+'</b><b>重合区平均 RGB 通道差 '+(report.meanRgbChange??'无重合区')+'</b><b>显著变色 '+changed+' px</b></p><div class="panels">'+
-    panels.map(([label,url,f])=>'<figure><img src="'+url+'" alt="'+label+'"><figcaption><b>'+label+'</b>'+escape(basename(f))+'</figcaption></figure>').join('')+
-    '</div><p><i style="background:#ff4164"></i>缺失 '+missing+' px　<i style="background:#03cdef"></i>新增 '+extra+' px　<i style="background:#ffc934"></i>越黄，重合区颜色差异越大</p>'+
-    report.regions.map(c=>'<div><i style="background:'+c.hex+'"></i><b>'+c.hex+'</b>'+c.pixels+' px　缺失 '+c.missing+'　显著变色 '+c.changed+'</div>').join('')+
-    '<p><small>按长边等比缩放，居中补透明边。原有留白保留，未自动配准。透明度通道达到 128 计入轮廓，平均 RGB 通道差达到 16 计作显著变色。按原图主色分区。不透明底板会掩盖形状差异。请复查字形、接缝与刻意留出的不规则。</small></p></html>\n';
+  const refPng = await png(a);
+  const candPng = await png(b);
+  const panels=[['01 / 参考原图',refPng,basename(file1)],['02 / 候选稿',candPng,basename(file2)],['03 / 差异热力图',report.heatmap,'RGB & 轮廓差异']];
+  const extraCss = `
+    .cmp-hero { padding-block: clamp(32px, 5vw, 64px); border-bottom: 1px solid var(--hairline); }
+    .cmp-iou { margin: 0; font-family: var(--font-display); font-size: clamp(38px, 6vw, 84px); font-weight: 500; letter-spacing: -0.035em; line-height: 1.05; }
+    .cmp-metrics { margin-top: 28px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding-top: 20px; border-top: 1px solid var(--hairline); }
+    .cmp-metric span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .cmp-metric strong { font-family: var(--font-mono); font-size: 15px; font-weight: 500; }
+    .cmp-section { padding-block: clamp(36px, 5vw, 64px); border-bottom: 1px solid var(--hairline); }
+    .cmp-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+    .cmp-head h2 { margin: 0; font-family: var(--font-display); font-size: clamp(20px, 2vw, 26px); font-weight: 500; letter-spacing: -0.02em; }
+    .bg-switch { display: flex; gap: 14px; font-size: 13px; }
+    .bg-btn { color: var(--muted); padding-bottom: 2px; border-bottom: 1px solid transparent; }
+    .bg-btn.is-active { color: var(--ink); font-weight: 500; border-bottom-color: var(--ink); }
+    .triptych { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2.5vw, 36px); }
+    .tri-plate { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+    .tri-stage { aspect-ratio: 1; display: grid; place-items: center; padding: clamp(16px, 2.5vw, 32px); border: 1px solid var(--hairline); background: var(--white); transition: background 200ms var(--ease); }
+    .tri-stage[data-bg="dark"] { background: var(--darkroom); border-color: var(--darkroom-hairline); }
+    .tri-stage[data-bg="gray"] { background: var(--neutral-stage); }
+    .tri-stage img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
+    .tri-cap { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--hairline); padding-bottom: 10px; }
+    .tri-cap strong { color: var(--ink); font-weight: 500; }
+    .overlay-wrap { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+    .overlay-stage { position: relative; aspect-ratio: 4 / 3; border: 1px solid var(--hairline); background: var(--white); display: grid; place-items: center; padding: 24px; transition: background 200ms var(--ease); }
+    .overlay-stage[data-bg="dark"] { background: var(--darkroom); border-color: var(--darkroom-hairline); }
+    .overlay-stage[data-bg="gray"] { background: var(--neutral-stage); }
+    .overlay-stage img { position: absolute; max-width: calc(100% - 48px); max-height: calc(100% - 48px); object-fit: contain; }
+    .slider-row { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+    .slider-row input[type="range"] { flex: 1; accent-color: var(--ink); }
+    .legend-row { display: flex; gap: 20px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 8px; }
+    .legend-dot { width: 10px; height: 10px; display: inline-block; border: 1px solid rgba(17,17,16,0.12); }
+    .cmp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .cmp-table th, .cmp-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--hairline); }
+    .cmp-table th { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+    .swatch-cell { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); }
+    @media (max-width: 860px) { .triptych, .overlay-wrap { grid-template-columns: 1fr; } .cmp-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media print { .bg-switch, .slider-row, .no-print { display: none !important; } }
+  `;
+
+  const regionRows = report.regions.map(c => `
+    <tr>
+      <td><span class="swatch-cell"><i class="legend-dot" style="background:${c.hex}"></i>${c.hex}</span></td>
+      <td class="mono">${c.pixels} px</td>
+      <td class="mono">${c.missing} px</td>
+      <td class="mono">${c.changed} px</td>
+    </tr>
+  `).join('');
+
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>轮廓与色差对照</title>
+<style>${STUDIO_CSS}\n${extraCss}</style>
+</head>
+<body>
+${renderTopbar({
+  brand: 'COMPARE',
+  links: [
+    {href: '#triptych', label: '三联对照'},
+    {href: '#overlay', label: '叠加检视'},
+    {href: '#stats', label: '像素统计'}
+  ],
+  hasToolbox: false
+})}
+<main id="top" class="wrap">
+  <section class="cmp-hero">
+    <div class="kicker">Silhouette &amp; Chromatic Delta · ${w} × ${h} px</div>
+    <h1 class="cmp-iou">${report.iouPct}% 轮廓重合</h1>
+    <div class="cmp-metrics">
+      <div class="cmp-metric"><span>封闭孔洞变化</span><strong>${report.reference.holes} → ${report.candidate.holes}</strong></div>
+      <div class="cmp-metric"><span>重合区平均 RGB 差</span><strong>${report.meanRgbChange ?? '无重合区'}</strong></div>
+      <div class="cmp-metric"><span>显著变色像素</span><strong>${changed} px</strong></div>
+      <div class="cmp-metric"><span>缺失 / 新增像素</span><strong>${missing} / ${extra} px</strong></div>
+    </div>
+  </section>
+
+  <section class="cmp-section" id="triptych">
+    <div class="cmp-head">
+      <div><div class="kicker">Triptych · 三联展墙</div><h2>参考图、候选稿与差异热力图</h2></div>
+      <div class="bg-switch no-print" id="bgSwitch">
+        <button type="button" class="bg-btn is-active" data-bg="white">纯白</button>
+        <button type="button" class="bg-btn" data-bg="dark">暗房墨黑</button>
+        <button type="button" class="bg-btn" data-bg="gray">中性灰</button>
+        <button type="button" class="text-action" id="btnCmpPrint" style="margin-left:8px;">打印 / PDF</button>
+      </div>
+    </div>
+    <div class="triptych">
+      ${panels.map(([label, url, sub]) => `
+        <figure class="tri-plate">
+          <div class="tri-stage" data-bg="white"><img src="${url}" alt="${esc(label)}"></div>
+          <figcaption class="tri-cap"><strong>${esc(label)}</strong><span class="mono">${esc(sub)}</span></figcaption>
+        </figure>
+      `).join('')}
+    </div>
+    <div class="legend-row" style="margin-top:20px;">
+      <span class="legend-item"><i class="legend-dot" style="background:#ff4164"></i>缺失 ${missing} px</span>
+      <span class="legend-item"><i class="legend-dot" style="background:#03cdef"></i>新增 ${extra} px</span>
+      <span class="legend-item"><i class="legend-dot" style="background:#ffc934"></i>越黄表示重合区色差越大</span>
+    </div>
+  </section>
+
+  <section class="cmp-section" id="overlay">
+    <div class="overlay-wrap">
+      <div class="overlay-stage" id="overlayStage" data-bg="white">
+        <img src="${refPng}" alt="参考原图">
+        <img id="overlayCand" src="${candPng}" alt="候选稿" style="opacity:0.5;">
+      </div>
+      <div>
+        <div class="kicker">Overlay · 叠加透明度检视</div>
+        <h2 style="margin:0 0 12px;font-family:var(--font-display);font-size:24px;font-weight:500;">亚像素对齐与边界位移</h2>
+        <p style="margin:0;color:var(--muted);">拖动下方滑杆调整候选稿叠加透明度，对照两版轮廓边缘、字腔大小与对齐偏移。</p>
+        <div class="slider-row no-print">
+          <span class="mono" style="font-size:12px;color:var(--muted);">原图 0%</span>
+          <input type="range" id="opacitySlider" min="0" max="100" value="50" aria-label="候选稿叠加透明度">
+          <span class="mono" id="opacityVal" style="font-size:12px;min-width:42px;text-align:right;">50%</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cmp-section" id="stats" style="border-bottom:0;">
+    <div class="kicker">Regional Statistics · 分区像素差异统计</div>
+    <h2 style="margin:0 0 18px;font-family:var(--font-display);font-size:22px;font-weight:500;">按原图主色分区统计</h2>
+    ${report.regions.length ? `
+      <table class="cmp-table">
+        <thead><tr><th>原图主色</th><th>原图像素</th><th>缺失像素</th><th>显著变色</th></tr></thead>
+        <tbody>${regionRows}</tbody>
+      </table>` : '<p style="color:var(--muted);">无可统计的重合色彩区域。</p>'}
+    <p style="margin-top:20px;font-size:12px;color:var(--muted);max-width:74ch;">
+      按长边等比缩放并居中补透明边，保留原有留白且不自动配准。透明度达到 128 计入轮廓，平均 RGB 通道差达到 16 计作显著变色。不透明底板会掩盖形状差异，请结合目视复查字形与接缝。
+    </p>
+  </section>
+</main>
+<script>
+(() => {
+  "use strict";
+  const slider = document.getElementById("opacitySlider");
+  const cand = document.getElementById("overlayCand");
+  const val = document.getElementById("opacityVal");
+  if (slider && cand) {
+    slider.addEventListener("input", () => {
+      cand.style.opacity = String(Number(slider.value) / 100);
+      val.textContent = slider.value + "%";
+    });
+  }
+  document.getElementById("bgSwitch")?.addEventListener("click", e => {
+    const btn = e.target.closest("[data-bg]");
+    if (!btn) return;
+    const bg = btn.dataset.bg;
+    document.querySelectorAll("#bgSwitch .bg-btn").forEach(b => b.classList.toggle("is-active", b === btn));
+    document.querySelectorAll(".tri-stage, #overlayStage").forEach(el => el.dataset.bg = bg);
+  });
+  document.getElementById("btnCmpPrint")?.addEventListener("click", () => window.print());
+})();
+</script>
+</body>
+</html>\n`;
 }
 

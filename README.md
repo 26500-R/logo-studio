@@ -15,6 +15,28 @@
 
 **先看创意，再决定精修哪一款。** 可以只用 SVG 比较构字方式，也可以像上面的 NOON 一样，用 GPT 生图探索字形。
 
+## HTML 展示与交付体验（Gallery Monograph）
+
+`board`、`gallery`、`guide`、`pack`、`audit` 与 `compare` 六大离线 HTML 模块采用统一的「美术馆画册（Gallery Monograph）」视觉体系，零外部 CDN 与在线字体，双击 `file://` 即可完整运行并支持 `@media print` 白底 PDF 打印：
+
+![提案展墙首屏](./docs/showcase/gallery-board-hero.webp)
+
+**沉浸式提案展墙（`board` / `gallery` / `guide`）**　首屏上方三分之一光学居中呈现标志主体，底部细发丝线切换提案与总览；右上角「工具」抽屉收纳浅/深/中性灰画布、原色/纯黑/反白切换、安全参考线、全屏灯箱缩放与离线 SVG/PNG 导出。
+
+<p align="center">
+  <img src="./docs/showcase/gallery-board-compare.webp" width="49%" alt="中英文多方案无框并排对比">
+  <img src="./docs/showcase/gallery-pack-spread.webp" width="49%" alt="品牌交付门户暗房跨页与反白变体">
+</p>
+
+**无框并排对比与品牌交付门户（`board` / `pack`）**　支持 2–3 套方案同屏对照；`pack` 解压后的 `index.html` 以 60/40 暗房跨页、整幅品牌色带（点击静默复制 HEX / RGB / CSS 变量）、应用实景拼版与版记下载目录交付全部矢量与位图资产。
+
+<p align="center">
+  <img src="./docs/showcase/gallery-audit.webp" width="49%" alt="光学尺度与细节检视报告">
+  <img src="./docs/showcase/gallery-compare.webp" width="49%" alt="轮廓重合度与 RGB 差异热力图对照">
+</p>
+
+**光学尺度检视与轮廓差异对照（`audit` / `compare`）**　`audit` 在严格 CSP 下提供浅/深/灰底色切换、告警筛选与像素级放大检视；`compare` 提供大字 IoU 重合度指标、三联展墙对照与叠加透明度滑杆。
+
 Codex 版新增与改写部分采用 [MIT + NO CLAUDE License（MITNC-1.0）](#来源与许可)，上游原作保留 MIT 许可。
 
 ## 安装到 Codex
