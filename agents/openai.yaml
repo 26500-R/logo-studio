@@ -1,0 +1,4 @@
+interface:
+  display_name: "Logo Generator 3.0 · Creative Studio"
+  short_description: "用 GPT 生图与原创 SVG 共同探索英文标志和实验字形，选定方向后精修"
+  default_prompt: "用 $logo-generator 为我的品牌探索四款有惊喜的当代标志，先给我看图，等我选方向再深化。"

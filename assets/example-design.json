@@ -1,0 +1,26 @@
+{
+  "title": "BEAT / 错拍",
+  "desc": "同一条胶带折成三个斜角，急停处让出狭窄的空拍。",
+  "width": 120,
+  "height": 120,
+  "color": "#2914DB",
+  "grid": {
+    "columns": 8,
+    "rows": 8
+  },
+  "layers": [
+    {
+      "id": "tape",
+      "type": "path",
+      "d": "M10 25L38 15L31 62L48 52L40 92L12 104L19 57L5 64Z",
+      "repeat": {
+        "type": "linear",
+        "count": 3,
+        "step": [
+          31,
+          0
+        ]
+      }
+    }
+  ]
+}

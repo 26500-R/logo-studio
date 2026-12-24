@@ -1,0 +1,404 @@
+[
+  {
+    "id": "view",
+    "name": "Church",
+    "team": "PORTO ROCHA × Chloe Corriveau",
+    "year": "2025 报道",
+    "kind": "主字标",
+    "title": "改变观看位置",
+    "caseNote": "Corriveau 构思原字标。PORTO ROCHA 从站在教堂脚下仰望的视点出发精修，并设计了不同透视角度。剪辑公司的“换个角度看”进入了字形。",
+    "exercise": "先选观看位置，再给整词设同一个消失点。换一下视点，比较哪个字母的负形最有戏。",
+    "watch": "远端的字一旦缩成楔子，先放宽该字的开口。",
+    "action": "让全词服从一个视点。远端字缩小，挑一个逆方向打开的孔。",
+    "prompt": "Project the whole name from a single unexpected vantage point. Open the last counter against the perspective.",
+    "sources": [
+      "https://www.portorocha.com/church",
+      "https://bpando.org/2025/06/03/video-editing-company-branding-church-by-porto-rocha/"
+    ]
+  },
+  {
+    "id": "repeat",
+    "name": "OFFF",
+    "team": "COLLINS × Newglyph",
+    "year": "2025 设计节",
+    "kind": "主字标＋配套字体",
+    "title": "让相同字母互相吸引",
+    "caseNote": "O 成为引力中心，三个 F 被拉近，横画形成一组连续结构。与 Newglyph 协作的 OFFF Baikal 承担配套排印。",
+    "exercise": "列出重复字母，分别试共用横画、逐步收紧、反方向推离。只保留能从名字解释的那一版。",
+    "watch": "重读 F 的个数。连成梳子时恢复一处竖向间隔。",
+    "action": "从重复字母找一个吸引中心，内侧共享横画，外侧保留原有节拍。",
+    "prompt": "Repeat one stem rhythm with an unexpected shared crossbar. Keep the exact letter count.",
+    "sources": [
+      "https://wearecollins.com/story/offf/",
+      "https://the-brandidentity.com/project/collins-transforms-offf-into-a-magnetic-force-with-an-identity-built-on-physics-and-creativity"
+    ]
+  },
+  {
+    "id": "join",
+    "name": "Instagram",
+    "team": "Koto × Instagram",
+    "year": "2026",
+    "kind": "主字标更新",
+    "title": "把实验缩小到一对字母",
+    "caseNote": "团队比较了数百个版本，研究手写连接和微小偏差。项目说明专门指出 gr 连写里简化的 r，利用了大众对原字标的熟悉程度。",
+    "exercise": "画出整词的接笔候选，在同一对字母上分别做接、让、断。用完全不动的邻字判断改动是否有效。",
+    "watch": "对陌生名字按更严的标准回读。需要知道答案才读得出时，恢复关键笔画。",
+    "action": "先选一对相邻字母尝试接笔，保留单独的离笔与起笔。",
+    "prompt": "Redraw just one adjacent pair. Show where the first stroke lifts and the next begins.",
+    "sources": [
+      "https://koto.com/projects/instagram"
+    ]
+  },
+  {
+    "id": "bind",
+    "name": "Lex",
+    "team": "&Walsh × Lex",
+    "year": "2023",
+    "kind": "主字标",
+    "title": "用接笔表达关系",
+    "caseNote": "从约会产品走向社群平台的新版 Lex，将三个字母用曲线接在一起，连接感直接来自字母之间。",
+    "exercise": "先找跨越两个字缝的一条连续运动线，再让它承担真正的笔画。适合很短的名字。",
+    "watch": "e 的内孔和 x 的交叉点必须有空间，长词可以只连两三个字母。",
+    "action": "让连续运动穿过两道字缝。只有接缝处改变线型。",
+    "prompt": "Drive one continuous gesture across two joins while keeping the counters legible.",
+    "sources": [
+      "https://andwalsh.com/work/all/lex/",
+      "https://help.lex.lgbt/article/90-whats-with-lexs-new-look"
+    ]
+  },
+  {
+    "id": "face",
+    "name": "Pictoplasma",
+    "team": "Andstudio × Lift Type",
+    "year": "2026",
+    "kind": "字标＋专用字形",
+    "title": "让排版本身长出角色",
+    "caseNote": "团队以 Melun 为基础调整 ct 连字，增加一双眼睛的字形。两点相对文字的位置变化，让整行文字有了表情。",
+    "exercise": "找品牌名中本来存在的点或标点，试着让它改变读者对整词的情绪判断。",
+    "watch": "有明确的角色设计语境才适合加表情。不要让所有年轻品牌都长出眼睛。",
+    "action": "把点或标点当作一个会回应读者的角色，移动它看语气怎样变化。",
+    "prompt": "Turn existing punctuation or a dot into a shift in expression.",
+    "sources": [
+      "https://www.creativeboom.com/inspiration/how-two-simple-dots-gave-pictoplasma-a-face-after-20-years-of-neutral-design/"
+    ]
+  },
+  {
+    "id": "constraint",
+    "name": "TAIPAN",
+    "team": "Studio Albin Holmqvist",
+    "year": "2025 访谈",
+    "kind": "主字标",
+    "title": "允许一个不合常规的内孔",
+    "caseNote": "同宽矩形模拟胶带，角度变化时仍沿用同一套倒圆方法，意外得到接近正圆的 A 字腔和细长的 P 字腔。团队保留了差异。",
+    "exercise": "只用一种宽度的条带造完整个单词，给所有转角同一条规则。寻找规则意外产生的美感。",
+    "watch": "先记下要保留的异形字腔，精修时只修粘连和误读。",
+    "action": "用同宽纸条搭字，每一个内角采用同一个转弯规则，保留意外字腔。",
+    "prompt": "Build the letters from strips of one width. Use a consistent inner radius and let the counters surprise.",
+    "sources": [
+      "https://studioalbinholmqvist.com/taipan-c",
+      "https://the-brandidentity.com/project/studio-albin-holmqvist-builds-taipans-identity-on-tape-drawn-constraints"
+    ]
+  },
+  {
+    "id": "motion",
+    "name": "OTHER",
+    "team": "Cash & Carry",
+    "year": "2025 报道",
+    "kind": "主字标",
+    "title": "抓住倒酒的那一秒",
+    "caseNote": "拉长和相接的字母表现酒液从瓶中倾泻的节奏，倒转和运动会进一步放大这种感觉。副字退到背景。",
+    "exercise": "画出动作发生时哪一段先加速、哪里变细、哪里积聚。选两处让字形承受这些变化。",
+    "watch": "去掉动态后仍要能看到流向，避免所有笔端都变成同一种水滴。",
+    "action": "抓住动作最快的一刻，延长受力处，稳住起点。",
+    "prompt": "Freeze the fastest moment of the action, stretching only the part under tension.",
+    "sources": [
+      "https://www.itsnicethat.com/articles/cash-and-carry-other-graphic-design-project-120825"
+    ]
+  },
+  {
+    "id": "trace",
+    "name": "Gota",
+    "team": "FAENA Studio",
+    "year": "2024 项目 · 2025 访谈",
+    "kind": "主字标",
+    "title": "让人想起散场以后的桌面",
+    "caseNote": "聚会结束后的酒渍和餐巾印记是起点。团队用墨水、滴管反复试验，选出带有偶然性的字形。",
+    "exercise": "先写下动作结束后还留在现场的东西。用一两处聚墨、断带或局部压痕建立轮廓。",
+    "watch": "只做数字草图时写清模拟手法，不虚构实际材料实验。",
+    "action": "只画事件结束后留在材料上的压力、溢出和空白。",
+    "prompt": "Let an imprint left after the event define a few edges of the mark.",
+    "sources": [
+      "https://faena-studio.org/proyecto/gota/",
+      "https://the-brandidentity.com/project/for-gotas-wordmark-faena-studio-experimented-with-ink-and-droppers-until-they-found-the-final-look"
+    ]
+  },
+  {
+    "id": "hand",
+    "name": "Finer Sounds",
+    "team": "Gretel",
+    "year": "2026 访谈",
+    "kind": "字标＋选稿过程",
+    "title": "用一支普通笔，认真模仿优雅",
+    "caseNote": "Suyoung Yang 固定笔与书写尺寸，画了数十版。团队把 11 条路线并排上墙，委托人在首轮选定方向。成稿保留了局部的生涩。",
+    "exercise": "给每个方向设一个不同的写字人和工具。同尺寸并排评审，选出值得保留的一处“不熟练”。",
+    "watch": "11 是该项目的路线数。首轮不需要生成 11 张图片，精修也不宜抹掉颤动。",
+    "action": "指定写字的人、手上的工具和写字时的心情，给一处生疏留余地。",
+    "prompt": "Draw as a specific person with a single tool. Keep one telling hesitation.",
+    "sources": [
+      "https://gretelny.com/finersounds",
+      "https://the-brandidentity.com/project/gretel-draws-finer-sounds-identity-by-hand-with-a-felt-tip-pen"
+    ]
+  },
+  {
+    "id": "split",
+    "name": "Trobar",
+    "team": "Design Office Fun©",
+    "year": "2025 报道",
+    "kind": "拉丁字标",
+    "title": "让名字决定寻找材料的方式",
+    "caseNote": "名字在加泰罗尼亚语里有“找到”的意思。团队从旧转印字里寻找字母，组合两种字样，保留 bar 略低的基线。",
+    "exercise": "查找字里藏着的第二个词或有意义的音节。只在边界处改变高度、字宽或节奏。",
+    "watch": "换基线要有语言依据。没有自然断词时，改用其他方向。",
+    "action": "寻找词里有意义的第二个读法，借基线错开两个重音。",
+    "prompt": "Offset a meaningful part of the word vertically. Preserve the original reading order.",
+    "sources": [
+      "https://www.itsnicethat.com/articles/design-office-fun-trobar-graphic-design-project-210725"
+    ]
+  },
+  {
+    "id": "gesture",
+    "name": "Tilt",
+    "team": "Ragged Edge",
+    "year": "2025 报道",
+    "kind": "主字标",
+    "title": "用签字动作表达承诺",
+    "caseNote": "团队把服务承诺与亲笔签名联系起来，采用草写字标，改变金融产品常见的视觉语气。",
+    "exercise": "先写清谁在对谁做什么，再决定是迅速签下、用力划掉还是慢慢描出。",
+    "watch": "看 i、l、t 是否混成相似竖线。个人笔迹要有特定动作支撑。",
+    "action": "找出品牌承诺对应的动作，把它浓缩为一笔签字的速度。",
+    "prompt": "Use the speed of a single signing gesture to express a promise.",
+    "sources": [
+      "https://raggededge.com/partnerships/tilt",
+      "https://www.itsnicethat.com/articles/ragged-edge-tilt-graphic-design-project-290925"
+    ]
+  },
+  {
+    "id": "fold",
+    "name": "FreshService SS25",
+    "team": "Actual Source × FreshService",
+    "year": "2025 系列",
+    "kind": "服饰 lettering",
+    "title": "同一个名字换两种制作工具",
+    "caseNote": "联名系列 TAPE 和 PLAYFUL 使用纸胶带构图和戴眼镜的手绘字母。它们用在服饰图案上。",
+    "exercise": "把工具限制写在动笔之前。例如所有字母只允许直切、折返、搭接，再与自由手写并排。",
+    "watch": "把纸纹和服装底图都去掉后再判断能否作为独立字标。",
+    "action": "限制手段为直切和折返，在受限制的结构里藏一个表情。",
+    "prompt": "Cut and fold plain strips. Hide a hint of character in one joint.",
+    "sources": [
+      "https://actualsource.work/categories?y=2024",
+      "https://freshservice.jp/blogs/news/actual-source-freshservice-no3"
+    ]
+  },
+  {
+    "id": "cut",
+    "name": "Palais",
+    "team": "Only",
+    "year": "2026 访谈",
+    "kind": "主字标",
+    "title": "从建筑借一个切角",
+    "caseNote": "伦敦夜间场地所在建筑的细节被提炼成冠形记号。设计师用其中的菱形切口重构黑体花字 Blackletter，收掉繁复装饰。",
+    "exercise": "只取场地里一种几何关系，放进端点或字腔。试着用它重写一种与行业气质有反差的字形。",
+    "watch": "关掉现场照片和纹理，检查轮廓是否仍然完整。",
+    "action": "从现场借一个不常被注意的切角，放到三个不同字母相同位置。",
+    "prompt": "Rebuild three terminals around one unusual angle from the venue.",
+    "sources": [
+      "https://the-brandidentity.com/project/how-only-reworked-blackletter-for-london-night-time-venue-palais"
+    ]
+  },
+  {
+    "id": "tool",
+    "name": "Big C Charters",
+    "team": "Mucho",
+    "year": "2022 报道",
+    "kind": "单字标＋展示字体",
+    "title": "从甲板找到高度与颜色",
+    "caseNote": "名字里的 C 被拉高并形成钩状。Big C Sans 延续了特殊端点。团队参考船上的高可见度用色，跳出了常见海蓝。",
+    "exercise": "列出从业者天天使用、旁观者不一定注意的物件。拿它的长宽关系改变字母。",
+    "watch": "工具形状与字母的开口要合拍。照搬鱼钩会把另一个品牌也画成船队。",
+    "action": "选一件日常工具，只借它的长宽关系和末端，改写一个字符。",
+    "prompt": "Borrow the proportions and tip of a real working tool for a single character.",
+    "sources": [
+      "https://wearemucho.com/work/big-c-charters",
+      "https://bpando.org/2022/10/20/big-c-charters-by-mucho/"
+    ]
+  },
+  {
+    "id": "contrast",
+    "name": "VS / Villa Stuck",
+    "team": "Bureau Borsche",
+    "year": "2024",
+    "kind": "临时馆识别",
+    "title": "把缩写读成一句话",
+    "caseNote": "临时馆借施工时期的工具与材料进入视觉设计。VS 也是对置的写法，让旧与新、经典与激进在同一组字母里相遇。",
+    "exercise": "找出缩写、双关或断词里的第二个读法，给两个部分相反的构造方式，再统一一个细节。",
+    "watch": "先确认读者能理解双关。地点明确的临时识别不一定适合常年主标。",
+    "action": "让名字的双重含义支配两种相反笔性。",
+    "prompt": "Split the lettering into two opposing voices motivated by a double meaning.",
+    "sources": [
+      "https://bureauborsche.com/projects/villa-stuck/vs",
+      "https://www.villastuck.de/programm/detail/vs"
+    ]
+  },
+  {
+    "id": "turn",
+    "name": "Melissa Station",
+    "team": "PORTO ROCHA",
+    "year": "2024",
+    "kind": "活动字标＋字体",
+    "title": "从路线图借转弯方式",
+    "caseNote": "全球活动的图形逻辑来自地铁导向。连接线、圆点与转弯决定字形节奏，次级 STATION 标识回应纽约地铁瓷砖字。",
+    "exercise": "选择一个真实系统，提取它的转角半径和分岔规则，写成字母的转折与连接。",
+    "watch": "撤去活动包装后再看单词，避免只剩公共交通的既视感。",
+    "action": "从场地动线提炼拐弯、转换和汇合，保持两笔之间的距离。",
+    "prompt": "Map the logic of turns and junctions to a lettering rhythm.",
+    "sources": [
+      "https://www.portorocha.com/melissa"
+    ]
+  },
+  {
+    "id": "process",
+    "name": "Vanity",
+    "team": "Order Type Foundry",
+    "year": "2024 发布",
+    "kind": "字体研究",
+    "title": "从车牌工艺找到局部重量",
+    "caseNote": "研究新泽西旧车牌的压制、涂漆和不均匀的边缘，把局部漆料溢出的不规则转进字形结构。",
+    "exercise": "只在会积墨、会磨损或被挤压的位置改变曲线。远看统一，近看才发现细节。",
+    "watch": "小尺寸要重新核对内角和开口。不要给全词叠一层仿旧颗粒。",
+    "action": "放大一个真实生产痕迹，改变字的内角，远看干净近看有趣。",
+    "prompt": "Translate an imprint of the production method into precisely placed ink traps and swells.",
+    "sources": [
+      "https://order.design/otf/vanity",
+      "https://typecache.com/news/6117/"
+    ]
+  },
+  {
+    "id": "aperture",
+    "name": "BFI London Film Festival",
+    "team": "Marina Willer / Pentagram",
+    "year": "2026 活动",
+    "kind": "活动主视觉字样",
+    "title": "用电影放映的方法画电影节",
+    "caseNote": "团队用字母剪片投射彩色光，拍摄 LFF 的真实光影，还另做了便于使用的平面表达。",
+    "exercise": "把媒介当作工具。尝试投影开孔、遮挡或相交色面的几何结果，保留一张平面版作对照。",
+    "watch": "发光的活动图不能充当已经通过小尺寸测试的标志。",
+    "action": "把媒介变成构字工具，观察遮挡或透光后留下的边界。",
+    "prompt": "Use a material aperture to cast an unexpected, flat silhouette.",
+    "sources": [
+      "https://www.itsnicethat.com/articles/marina-willer-pentagram-bfi-london-film-festival-graphic-design-160926"
+    ]
+  },
+  {
+    "id": "tension",
+    "name": "Feeld",
+    "team": "Made Thought × Charlotte Rohde",
+    "year": "2023",
+    "kind": "字标＋品牌字体",
+    "title": "让锐与软共存，给全名独立定形",
+    "caseNote": "Rohde 为品牌创作字标和 FeeldEdge 字体。官方使用规范特意区分专用字标与用 FeeldEdge 打出的品牌名。",
+    "exercise": "先研究一个词里什么要锋利、什么要柔软。画完后单独调整各字对间的空白。",
+    "watch": "检查全名有没有独立于字体的形态决定。只换字体和字距，很难算定制字标。",
+    "action": "硬的外轮廓配软内孔。让同一个单词具有两种触感。",
+    "prompt": "Contrast rigid outside edges with yielding interior counters.",
+    "sources": [
+      "https://brand.feeld.co/wordmark",
+      "https://brand.feeld.co/typography",
+      "https://www.itsnicethat.com/news/feeld-rebrand-graphic-design-141123"
+    ]
+  },
+  {
+    "id": "density",
+    "name": "Patreon",
+    "team": "Dinamo × Wolff Olins × Patreon",
+    "year": "2023",
+    "kind": "可变字标＋符号",
+    "title": "决定哪一刻该让出视线",
+    "caseNote": "Dinamo 设计了密度和圆润感可变化的字标，一版字宽和重量都可变，一版保持宽度。P 符号由 Wolff Olins 与内部团队合作开发。",
+    "exercise": "在相同骨架上试主角和署名两种状态。活动主标题可以占空间，创作者署名需要给内容让路。",
+    "watch": "字重、宽度和软硬档位归入同一个创意。交付静态 SVG 时明确选用哪一档。",
+    "action": "保留锚点，只改变最抢眼区域的密度，让另一部分后退。",
+    "prompt": "Anchor two features and push the density from lead voice to quiet signature.",
+    "sources": [
+      "https://abcdinamo.com/custom/patreon",
+      "https://www.wolffolins.com/work/patreon"
+    ]
+  },
+  {
+    "id": "scale",
+    "name": "smlXL",
+    "team": "DIA Studio",
+    "year": "2022 项目 · 2023 访谈",
+    "kind": "字标＋生成式识别",
+    "title": "从变化过程挑一帧",
+    "caseNote": "DIA 从动态推回静态，靠名称里的五个字符演示尺度、增长与动势。",
+    "exercise": "在纸面设起点、极限和转折三种状态。选静止时也能读出方向的形状，全程可以只画 SVG。",
+    "watch": "极端大小差导致前几个字消失时，先收回跨度。",
+    "action": "设想变化的起点、中间与极限，抽出转折最鲜明的一帧。",
+    "prompt": "Freeze a transition of scale in its most expressive still frame.",
+    "sources": [
+      "https://dia.tv/project/smlxl/",
+      "https://the-brandidentity.com/project/start-in-motion-and-work-back-to-static-dia-create-a-generative-system-for-tech-start-up-smlxl"
+    ]
+  },
+  {
+    "id": "rhythm",
+    "name": "DEMO",
+    "team": "Studio Dumbar / DEPT®",
+    "year": "2025 设计节",
+    "kind": "活动标志＋动态排印",
+    "title": "保持身份，改变字母占地",
+    "caseNote": "DEMO 延续核心标志与排印体系，字母在活动传播中被拉伸、重排、重复。2025 年使用蓝色延续历届色彩线索。",
+    "exercise": "先圈出两处识别锚点，例如 D 的直边和 O 的洞，再测试字幅、重音和负形的极限。",
+    "watch": "一组变化仍是同一路。抽掉年份与活动色之后也应能认出全词。",
+    "action": "按朗读的重音重新分配字母宽度，锁定两个识别锚点。",
+    "prompt": "Translate spoken emphasis into intervals of wide and narrow forms.",
+    "sources": [
+      "https://studiodumbar.com/work/demo-2025",
+      "https://www.oneclub.org/awards/adcawards/-award/62841/demo-2025-design-in-motion-festival/"
+    ]
+  },
+  {
+    "id": "body",
+    "name": "MassiveMusic",
+    "team": "Koto",
+    "year": "2025",
+    "kind": "图形与排印系统",
+    "title": "让身体反应提供画面",
+    "caseNote": "生成图形从听到音乐后的鸡皮疙瘩、脊背发麻和瞳孔放大取材。这些是品牌系统里的视觉语言。",
+    "exercise": "把“它是什么”换成“它让人身体哪里有感觉”。把起伏、收缩、放大分别试在字腔或边缘。",
+    "watch": "迁移到静态字标是本方案的延伸。不要把三种图形写成三款官方 Logo。",
+    "action": "让用户身体感到的收缩、上浮或脉动改变局部轮廓。",
+    "prompt": "Change the silhouette where a bodily sensation is strongest.",
+    "sources": [
+      "https://koto.com/projects/massivemusic/deep-dive/making-sound-visible",
+      "https://www.creativeboom.com/news/massivemusic-reveals-new-identity-by-koto/"
+    ]
+  },
+  {
+    "id": "fragment",
+    "name": "Nuits Sonores",
+    "team": "DIA Studio",
+    "year": "2025 活动",
+    "kind": "标题实验＋既有主标",
+    "title": "保留旧标也能有一次激进实验",
+    "caseNote": "项目保留已有 Logo，颗粒聚散、震颤和重组发生在传播字与辅助图形上。",
+    "exercise": "若用户要保留主标，单独画一行活动标题承接最大胆的变化，清楚标注层级。",
+    "watch": "标题样张不能算作另一个主标方案。只要主标时直接略过这一步。",
+    "action": "先保护名称轮廓，只将局部边缘离散处理，作为传播层试验。",
+    "prompt": "Disperse one boundary into fragments without losing the structure.",
+    "sources": [
+      "https://dia.tv/project/nuits-sonores/",
+      "https://nuits-sonores.com/en/visual-identity-2025/"
+    ]
+  }
+]
