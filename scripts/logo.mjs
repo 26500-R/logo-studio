@@ -10,6 +10,8 @@ const usage = [
   '  explore brief.json --out brand.json',
   '  project brand.json event.json --out next.json',
   '  letter type.json --out word.svg',
+  '  select 01-a.json [02-b.json ...] --out index.html [--mono] [--feedback selection.json]',
+  '  select 01-a.svg [02-b.svg ...] --out index.html [--title NAME] [--mono] [--feedback selection.json]',
   '  board a.svg [b.svg ...] --out concepts.html|.png [--title NAME] [--mono]',
   '  guide a.svg [b.svg ...] --out guide.html|.pdf [--title NAME]',
   '  trace input.png --out study.svg [--colors 3] [--tolerance 0.85] [--smooth]',
@@ -44,6 +46,7 @@ async function check(file,mark=parseLogo(file)) {
     l=Math.min(l,x); r=Math.max(r,x); t=Math.min(t,y); b=Math.max(b,y);
   }
   if (r < 0) throw Error('Render is empty. Check path data, bounds, opacity and paint.');
+  mark.scale=Math.min(1.22,0.9/Math.max((r-l+1)/w,(b-t+1)/h));
   const margins = [l,t,w-r-1,h-b-1];
   if (margins.includes(0)) mark.warnings.push('Touches an edge. Inspect for clipping.');
   console.log('OK ' + file + ' | ' + w + '×' + h + ' | margins L/T/R/B ' + margins.join('/'));
@@ -65,12 +68,13 @@ function save(dest,buf){
 }
 async function run(){
   const options={out:{type:'string',short:'o'},help:{type:'boolean',short:'h'}};
-  for(const key of ['title','sizes','colors','tolerance'])options[key]={type:'string'};
+  for(const key of ['feedback','title','sizes','colors','tolerance'])options[key]={type:'string'};
   for(const key of ['mono','motion','guides','smooth'])options[key]={type:'boolean'};
   const {positionals:[cmd,...files],values:o}=parseArgs({allowPositionals:true,options});
   if(o.help)return console.log(usage);
   const rules={
     method:[1,[]],explore:[1,['json']],project:[2,['json']],letter:[1,['svg']],
+    select:[0,['html'],'title','mono','feedback'],
     board:[0,['html','png'],'title','mono'],guide:[0,['html','pdf'],'title'],
     trace:[1,['svg'],'colors','tolerance','smooth'],compare:[2,['json','html']],
     palette:[1,['json'],'colors'],inspect:[1,['json']],outline:[1,['svg']],clean:[1,['svg']],
@@ -117,8 +121,17 @@ async function run(){
   }
   const marks=[];
   for(const file of files){
-    try{marks.push(await check(file))}
+    try{
+      if(cmd==='select' && extname(file).toLowerCase()==='.json'){
+        const {identity}=await import('./identity.mjs');
+        marks.push(await identity(file,json(file),check));
+      }else marks.push(await check(file));
+    }
     catch(e){throw Error(file+': '+e.message)}
+  }
+  if(cmd==='select'){
+    const {selection}=await import('./selection.mjs');
+    return save(o.out,selection(marks,{...o,feedback:o.feedback?json(o.feedback):undefined}));
   }
   const title=o.title||marks[0].title;
   if(cmd==='check')return;

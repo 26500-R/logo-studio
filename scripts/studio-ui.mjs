@@ -8,7 +8,7 @@ export const esc = s => String(s ?? '')
   .replaceAll("'", '&#39;');
 
 // Proposal identity comes from the source. Package order only identifies files.
-export const proposalId = name => /^(\d{2,})-/.exec(name)?.[1];
+export const proposalId = name => /^(\d{2,}[a-z]*)-/.exec(name)?.[1];
 
 export function artworkLabels(brand, records) {
   const labels = records.map(record => {

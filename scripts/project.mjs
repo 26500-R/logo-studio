@@ -109,16 +109,16 @@ export function explore(input){
   const name=line(input.name,'name',120),brief=line(input.brief,'brief'),analysis=analyze(name);
   const kind=choice(input.kind??'wordmark',['wordmark','symbol','bilingual']);
   const count=input.count??6;
-  if(!Number.isInteger(count)||count<1||count>12)err('Use 1–12 directions');
+  if(!Number.isInteger(count)||count<1||count>24)err('Use 1–24 directions');
   const methods=lines(input.methods,'methods'),exclude=lines(input.exclude,'exclude');
   for(const key of [...methods,...exclude])if(!deck.has(key))err('Unknown method '+key);
   if(methods.some(id=>exclude.includes(id)))err('Requested and excluded the same method');
   const x={name,brief,kind,count,methods,exclude,cues:lines(input.cues,'cues'),avoid:lines(input.avoid,'avoid'),keep:lines(input.keep,'keep')};
   const routes=propose(x,analysis);
   return {schema:'logo-generator/3',brief:x,analysis,routes,stage:'explore',active:null,
-    revision:1,history:[],rejected:[],imageCalls:0,next:'绘制差异草图，展示后等用户选择'};
+    revision:1,history:[],rejected:[],imageCalls:0,next:'逐方向设计图形、专属字标、横版和上下版，按路线编号保存整套清单，用 select 生成离线初选页，等待选择'};
 }
-const ids=/^[A-L]$/;
+const ids=/^[A-X]$/;
 export function revise(p,event){
   if(p.schema!=='logo-generator/3'||!Array.isArray(p.history)||!Array.isArray(p.routes)||!Array.isArray(p.rejected)||
     !Number.isSafeInteger(p.revision)||p.history.length!==p.revision-1||!Number.isSafeInteger(p.imageCalls))err('Expected a version 3 project');

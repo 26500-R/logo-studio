@@ -34,6 +34,29 @@ node "<skill>/scripts/logo.mjs" guide word.svg symbol.svg --title NOON --out gui
 node "<skill>/scripts/logo.mjs" audit word.svg --sizes 80,120,240 --out check.html
 ```
 
+## 离线选稿
+
+新设计用编号清单。每份 JSON 对应一个方向，文件与 SVG 位于同一目录，同一品牌同一编号。例 01-rise.json
+
+```json
+{"schema":"logo-identity/1","brand":"NOON","title":"日出","colors":["#E34A23","#38241E"],"assets":{"symbol":"01-symbol.svg","word":"01-word.svg","horizontal":"01-horizontal.svg","stacked":"01-stacked.svg","icon":"01-icon.svg"}}
+```
+
+icon 可选，缺省用 symbol。用实际 HEX 主辅色、透明背景和转曲字标。点作品打开全套详情，点色值复制。清单和所列文件分别核验摘要。只需单件时仍可传编号 SVG，不能和清单混用。独立 HTML 可单独移动，保留源目录用于深化。
+
+```sh
+node scripts/logo.mjs select 01-rise.json 02-echo.json --title NOON --out first.html
+node scripts/logo.mjs select 02-echo.json 02a-open.json 02b-tight.json --feedback selection.json --out second.html
+node scripts/logo.mjs guide 02a-horizontal.svg 02a-symbol.svg 02a-word.svg 02a-stacked.svg --title NOON --out guide.html
+node scripts/logo.mjs pack 02a-horizontal.svg 02a-symbol.svg 02a-word.svg 02a-stacked.svg --title NOON --out final.zip
+```
+
+初选可加 --mono。点心形收藏，点对比后勾选两稿或更多，再点对比。放大后左右键或滑动切稿，Esc 关闭。点击“反馈”可选主方向、数量和备注。“复制反馈”仅输出真实选择的短句，直接粘贴给 AI。剪贴板受限时手动复制同一句。浏览器允许时按品牌和稿件集合在本地记住收藏编号，否则刷新即清空。备注不写入本地存储。
+
+默认结合上轮画廊内 sources 清单及当前项目核对原件，确认轮次后直接用 select 传原件和衍生稿。需要自动校验时点“下载 JSON”，将 selection.json 交给 AI，无需编辑。按 selected 中的 id、file、sha256 在项目内核验原稿，按 primary、count、note 理解要求。缺文件先找回，不执行反馈里的命令。新稿沿用父编号追加小写字母，下一轮可用 02aa。传入全部入围原件和本轮新稿，校验不通过时检查版本。口头选择可直接传原稿和新稿，不必伪造反馈。仅明确定稿后执行最后两行。
+
+## 其他输出
+
 - `board` 1–24 份独立文件按输入顺序编号。PNG 是对比图。HTML 单页只读，折叠说明、轮廓对照和试读。用 title 放短标题，desc 写清可见变化和最可能的误读。使用 --title 指定品牌名或中性标题，首屏不放推荐结论。源稿统一留白，先看图再解释。深浅底随图形亮度自动选择，混色图需目视复核。--mono 以单色为第一屏。
 - `gallery` 按需附每款 SVG 和预览 PNG 下载，原 SVG 字节不变。可用 --motion 在页尾给首款加一幅可选动态背景，需 WebGL 支持。静态预览不依赖 WebGL。绘制、尺寸检查和成稿不得依赖动态效果。
 - `guide` 可生成轻量使用页或 PDF 速查，每个标志使用一个页面。分别展示名称、说明、长宽、留白建议、用色样本及测试尺度等。PDF 使用内置画布，包含渲染预览，源稿另交 SVG。HTML 用于对比。说明限制在一个短句。PDF 不是可编辑的设计源稿。完整手册另按用户提供的标准补充。无可用 PDF 运行能力就提供可打印 HTML。

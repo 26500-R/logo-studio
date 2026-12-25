@@ -10,6 +10,17 @@
 
 **先看创意，再决定精修哪一款。** 可以只用 SVG 比较构字方式，也可以像上面的 NOON 一样，用 GPT 生图探索字形。
 
+## 初选与深化
+
+新设计默认先给一份可离线打开的 [选稿画廊](references/export.md#离线选稿)。每个编号包含独立图形、定制矢量字标、横版、上下版和主辅色。全局切换原色、纯黑、反白和四档小图标。常规 4–6 个独立方向，数量按简报调整。收藏后点反馈，复制短句给 AI，或下载 selection.json 供原稿核验，第二轮对照原稿与衍生稿，确认后再生成规范和数字应用交付包。
+
+用随附 Node 在项目根目录运行以下示例。ORBIT 是虚构观测站，提供 12 套设计与 07a 深化稿。tests/orbit.mjs 保留 24 个单 SVG 的兼容测试。
+
+```sh
+node tests/orbit-identities.mjs orbit
+node scripts/logo.mjs select orbit/01-orbit.json orbit/02-orbit.json orbit/03-orbit.json orbit/04-orbit.json --title ORBIT --out orbit/index.html
+```
+
 ## HTML 展示与交付体验（Gallery Monograph）
 
 `board`、`gallery`、`guide`、`pack`、`audit` 与 `compare` 六大离线 HTML 模块采用统一的「美术馆画册（Gallery Monograph）」视觉体系，零外部 CDN 与在线字体，双击 `file://` 即可完整运行并支持 `@media print` 白底 PDF 打印：
