@@ -1,12 +1,12 @@
 ---
-name: logo-generator
+name: logo-studio
 license: "LicenseRef-MITNC-1.0 for Codex-specific contributions, MIT for upstream material. See LICENSE.txt."
 description: "为品牌探索原创 Logo、英文定制字标、实验字体与中英组合，精修或重绘 SVG，制作可比较的创意提案、图标与品牌资产。Use for logo design, custom wordmarks, lettering, monograms, concept boards and vector handoff."
 metadata:
   version: "3.0.1"
 ---
 
-# Logo Generator 3.0 · Creative Studio
+# Logo Studio
 
 把力气放在第一眼。默认偏年轻、当代、有意外感，优先从真实动作、使用者与英文拼写里找到只能属于这个品牌的一笔。用用户的语言。用户明确的行业、风格、拼写、方案数和交付范围优先。
 

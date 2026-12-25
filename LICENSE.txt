@@ -1,4 +1,4 @@
-Logo Generator for Codex | Licensing scope
+Logo Studio for Codex | Licensing scope
 ===========================================
 Part I applies to the original contributions and modifications in this
 Codex edition, to the extent of the contributors' rights. The Work in

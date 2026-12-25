@@ -1,4 +1,4 @@
-# Logo Generator 3.0.1
+# Logo Studio 3.0.1
 
 用 Codex 为品牌设计 Logo，从几款黑白草图里选方向，定稿后拿到可编辑的 SVG 和多尺寸 PNG。擅长英文定制字标、实验字体和图形标志，也支持中文与双语组合。
 
@@ -50,22 +50,24 @@ Codex 版新增与改写部分采用 [MIT + NO CLAUDE License（MITNC-1.0）](#�
 复制到 Codex 对话中，安装并试画仓库自带的 [BEAT / 错拍](./assets/example-design.json) 图形标志。
 
 ```text
-请安装 https://github.com/26500-R/logo-generator 到用户级技能目录。
-如有同名旧版，先完整备份到技能目录之外，保留我的项目文件。
+请安装 https://github.com/26500-R/logo-studio 到用户级技能目录。
+如已安装 logo-generator 或同名旧版，先完整备份到技能目录之外，保留我的项目文件，避免重复注册。
 只用 Codex 自带的环境，不使用 uv，不额外安装依赖，不调用生图。
 在新的临时项目目录用 scripts/logo.mjs 的 draw 命令读取技能内的
 assets/example-design.json，生成 beat.svg。用 check 检查，再用 png
 按长边 512 px 导出到 exports。告诉我安装路径、版本、测试结果和预览图位置。
 ```
 
-打开 `exports/beat-512.png`，应能看到三个蓝紫色折角。手动安装时，把整个仓库文件夹放入用户级技能目录，确认路径以 `logo-generator/SKILL.md` 结尾。
+打开 `exports/beat-512.png`，应能看到三个蓝紫色折角。手动安装时，把整个仓库文件夹放入用户级技能目录，确认路径以 `logo-studio/SKILL.md` 结尾。
+
+旧版项目仍使用 `logo-generator/3` 数据格式，已有项目文件无需更名或转换。
 
 ## 第一次使用
 
 安装后新开一个 Codex 对话。下面的例子取自 [NOON 品牌简报](./assets/example-brief.json)，只用 SVG，不消耗生图额度。换成自己的品牌时，保留准确的大小写，写清使用场景和想避开的元素。
 
 ```text
-用 $logo-generator 为正午开场的独立电子音乐派对 NOON 设计英文标志。
+用 $logo-studio 为正午开场的独立电子音乐派对 NOON 设计英文标志。
 主要用在演出海报上。画 3 款黑白 SVG，分别尝试两个 O 共用轮廓、
 上下错位、像没干的入场手章一样留下重影。四个字母都要读得清。
 避开太阳、唱片和均衡器图标。不要调用生图。
@@ -75,7 +77,7 @@ assets/example-design.json，生成 beat.svg。用 check 检查，再用 png
 想同时看 GPT 和 SVG 的创意，可以单独使用下面这段提示。
 
 ```text
-用 $logo-generator 为正午开场的电子音乐派对 NOON 设计英文标志，避开太阳和唱片图标。
+用 $logo-studio 为正午开场的电子音乐派对 NOON 设计英文标志，避开太阳和唱片图标。
 首轮共 6 款。GPT 只生成一张四格黑白提案板，另画 2 款独立原创 SVG。
 统一编号，等我选定再精修。只调用一次生图，失败也不要重试。
 ```

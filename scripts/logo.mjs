@@ -5,7 +5,7 @@ import {dirname, extname, join, resolve} from 'node:path';
 import {parseLogo, parseSvgBytes, dependency} from './svg.mjs';
 
 const usage = [
-  'Logo Generator 3.0 · Creative Studio · Codex bundled Node',
+  'Logo Studio 3.0 · Codex bundled Node',
   '  method list|join,hand,...   (print research cards, no network)',
   '  explore brief.json --out brand.json',
   '  project brand.json event.json --out next.json',
