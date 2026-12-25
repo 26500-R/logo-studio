@@ -7,6 +7,25 @@ export const esc = s => String(s ?? '')
   .replaceAll('"', '&quot;')
   .replaceAll("'", '&#39;');
 
+// Proposal identity comes from the source. Package order only identifies files.
+export const proposalId = name => /^(\d{2,})-/.exec(name)?.[1];
+
+export function artworkLabels(brand, records) {
+  const labels = records.map(record => {
+    const id = proposalId(record.source ?? record.name);
+    const prefix = brand + ' / ';
+    const title = record.title.startsWith(prefix) ? record.title.slice(prefix.length) : record.title;
+    return id && !title.startsWith(id + ' ') ? id + ' ' + title : title;
+  });
+  const seen = new Set(), duplicates = new Set();
+  for (const label of labels) {
+    if (seen.has(label)) duplicates.add(label);
+    seen.add(label);
+  }
+  return labels.map((label, i) => duplicates.has(label)
+    ? label + ' · 资产 ' + (records[i].number ?? String(i+1).padStart(2, '0')) : label);
+}
+
 export const ICONS = {
   sliders: `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="2" y1="4" x2="14" y2="4"/><circle cx="5.5" cy="4" r="1.5" fill="var(--paper)"/><line x1="2" y1="8" x2="14" y2="8"/><circle cx="10.5" cy="8" r="1.5" fill="var(--paper)"/><line x1="2" y1="12" x2="14" y2="12"/><circle cx="6.5" cy="12" r="1.5" fill="var(--paper)"/></svg>`,
   close: `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="3" x2="13" y2="13"/><line x1="13" y1="3" x2="3" y2="13"/></svg>`,
@@ -73,7 +92,11 @@ button {
   cursor: pointer;
 }
 
-button:focus-visible, a:focus-visible, input:focus-visible {
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important }
+}
+[hidden] {display:none!important}
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, [role=button]:focus-visible {
   outline: 1.5px solid currentColor;
   outline-offset: 3px;
 }
@@ -98,7 +121,7 @@ export const STUDIO_CSS = TOKENS_CSS + `
   top: 0;
   z-index: 40;
   height: 48px;
-  background: rgba(245, 243, 238, 0.95);
+  background: var(--paper);
   border-bottom: 1px solid var(--hairline);
 }
 
@@ -308,28 +331,8 @@ export const STUDIO_CSS = TOKENS_CSS + `
   gap: 18px;
 }
 
-.hero-lead-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 24px;
-  flex-wrap: wrap;
-}
-
-.hero-lead {
-  margin: 0;
-  font-size: clamp(15px, 1.3vw, 18px);
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  max-width: 60ch;
-}
-
-.hero-caption-note {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-[data-bg="dark"] .hero-caption-note { color: var(--darkroom-muted); }
+.hero-caption-note {overflow-wrap:anywhere}
+#workDescription {font-size:14px;line-height:1.65;overflow-wrap:anywhere;white-space:pre-line}
 
 .catalogue-bar {
   display: flex;
@@ -385,29 +388,6 @@ export const STUDIO_CSS = TOKENS_CSS + `
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-}
-
-.compare-select-pills {
-  display: none;
-  align-items: center;
-  gap: 12px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.compare-select-pills.is-visible { display: flex; }
-
-.compare-chip {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  opacity: 0.5;
-  transition: opacity 160ms var(--ease);
-}
-
-.compare-chip.is-selected {
-  opacity: 1;
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 
 /* ── Editorial Spread (60% Darkroom Plate / 40% Story & Lockups) ── */
@@ -577,7 +557,8 @@ export const STUDIO_CSS = TOKENS_CSS + `
   text-align: left;
 }
 
-.color-band:hover { filter: brightness(0.96); }
+.color-band button {text-align:left;font-family:var(--font-mono);min-height:42px;overflow-wrap:anywhere}
+.color-band button:hover,button[aria-pressed=true].text-action {text-decoration:underline;text-underline-offset:5px}
 
 .color-band-inner {
   width: 100%;
@@ -585,137 +566,16 @@ export const STUDIO_CSS = TOKENS_CSS + `
   margin: 0 auto;
   padding-inline: var(--gutter);
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr auto;
+  grid-template-columns: 1.4fr 1fr 1fr;
   align-items: baseline;
   gap: 20px;
 }
-
-.color-band-name { font-size: clamp(15px, 1.4vw, 19px); font-weight: 500; letter-spacing: -0.01em; }
-.color-band-spec { font-family: var(--font-mono); font-size: 12px; opacity: 0.85; }
-.color-band-feedback { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.72; }
-.color-band.is-copied .color-band-feedback { opacity: 1; font-weight: 600; }
 
 /* ── Applications & Clear Space Spread ── */
 .apps-section {
   padding-block: clamp(56px, 8vw, 112px);
   border-bottom: 1px solid var(--hairline);
 }
-
-.apps-intro {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: clamp(24px, 4vw, 64px);
-  margin-bottom: clamp(36px, 5vw, 64px);
-  align-items: end;
-}
-
-.apps-intro h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(24px, 2.4vw, 32px);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-
-.apps-intro p { margin: 0; color: var(--muted); max-width: 48ch; }
-
-.apps-spread {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: clamp(28px, 4.5vw, 64px);
-  align-items: start;
-}
-
-.vinyl-plate {
-  background: var(--darkroom);
-  color: var(--darkroom-ink);
-  aspect-ratio: 4 / 4.2;
-  padding: clamp(24px, 3.5vw, 44px);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.vinyl-meta-top {
-  display: flex;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--darkroom-muted);
-  letter-spacing: 0.06em;
-}
-
-.vinyl-center {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-  padding: 24px 0;
-}
-
-.vinyl-center img { max-width: min(76%, 320px); max-height: 220px; width: auto; height: auto; object-fit: contain; }
-
-.vinyl-meta-bottom {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  border-top: 1px solid var(--darkroom-hairline);
-  padding-top: 16px;
-  font-size: 12px;
-  color: var(--darkroom-muted);
-}
-
-.apps-right-stack {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(24px, 3.5vw, 40px);
-}
-
-.specimen-block { border-top: 1px solid var(--hairline); padding-top: 16px; }
-.specimen-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 14px; }
-
-.mock-webnav {
-  background: var(--white);
-  border: 1px solid var(--hairline);
-  padding: 14px 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.mock-webnav-logo { height: 26px; max-width: 120px; display: flex; align-items: center; }
-.mock-webnav-logo img { max-height: 100%; max-width: 100%; width: auto; height: auto; object-fit: contain; }
-.mock-webnav-links { display: flex; gap: 20px; font-size: 12px; color: var(--muted); }
-
-.mock-devices-row { display: flex; align-items: center; gap: clamp(20px, 3.5vw, 40px); }
-.app-icon-tile {
-  width: 64px;
-  height: 64px;
-  border-radius: 15px;
-  background: var(--darkroom);
-  display: grid;
-  place-items: center;
-  padding: 12px;
-  flex-shrink: 0;
-}
-.app-icon-tile img { max-width: 100%; max-height: 100%; object-fit: contain; }
-
-.cotton-card {
-  flex: 1;
-  background: #FAF9F5;
-  border: 1px solid var(--hairline);
-  padding: 18px 22px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 92px;
-}
-
-.cotton-card-info { font-size: 11px; line-height: 1.5; color: var(--muted); }
-.cotton-card-logo { height: 28px; max-width: 90px; display: flex; align-items: center; justify-content: flex-end; }
-.cotton-card-logo img { max-height: 100%; max-width: 100%; object-fit: contain; }
 
 .clearspace-diagram { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 16px 0 8px; flex-wrap: wrap; }
 .clearspace-box {
@@ -726,15 +586,7 @@ export const STUDIO_CSS = TOKENS_CSS + `
   align-items: center;
   justify-content: center;
 }
-.clearspace-box::before {
-  content: "1/4 MIN";
-  position: absolute;
-  top: 4px;
-  left: 8px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--muted);
-}
+
 .clearspace-box img { max-width: 120px; max-height: 54px; width: auto; height: auto; object-fit: contain; }
 
 .optical-scale-row { display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
@@ -886,8 +738,7 @@ export const STUDIO_CSS = TOKENS_CSS + `
 /* ── Responsive ── */
 @media (max-width: 900px) {
   .spread-grid,
-  .apps-intro,
-  .apps-spread,
+
   .colophon-grid {
     grid-template-columns: 1fr;
   }
@@ -903,20 +754,83 @@ export const STUDIO_CSS = TOKENS_CSS + `
   .hero-stage { padding-block: 8px; min-height: 180px; }
   .hero-logo-frame { height: clamp(140px, 28vh, 210px); padding: 4px 0; }
   .color-band-inner { grid-template-columns: 1fr; }
-  .mock-webnav-links { display: none; }
+
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+/* Optical centre and touch targets */
+@media screen {
+  .hero-wall { min-height:min(86svh,900px); justify-content:center; gap:clamp(22px,4vh,54px); padding-block:5vh 4vh }
+  .hero-stage { flex:none; min-height:0; padding-block:0; justify-content:center }
+  .hero-logo-frame { height:clamp(250px,45vh,540px); width:min(86%,1040px); padding:0 }
+  .hero-logo-frame.is-compact-ratio { width:min(90%,480px) }
+  .hero-logo-frame img,.compare-plate-stage img,.lb-stage-inner img { width:100%; height:100%; object-fit:contain }
+  .lb-stage-inner {width:min(88vw,1320px);height:min(70svh,820px);max-height:100%}
+  .hero-foot { max-width:1190px }
+  .compare-plate-stage {height:clamp(210px,34vh,410px)}
+  .compare-wall .compare-plate-stage img {width:min(100%,clamp(210px,34vh,410px) - 36px);max-width:100%}
 }
+body:has(.lightbox.is-open) {overflow:hidden}
+.hero-stage,.lb-stage {touch-action:pan-y pinch-zoom}
+button.hero-logo-frame,button.gallery-stage,button.darkroom-plate-stage {color:inherit}
+button.gallery-stage,button.darkroom-plate-stage {width:100%}
+.cat-item,.lb-actions button {min-height:38px;align-items:center}
+.cat-item:disabled {cursor:default}
+.comparing .cat-item {min-width:72px;justify-content:center}
+.comparing .cat-item:not(.is-active) {opacity:.55}
+.compare-plate-stage {width:100%}
+.compare-plate {text-align:left;color:inherit}
 
+.cat-item img {width:42px;height:26px;object-fit:contain}
+.catalogue-list,.compare-controls {max-width:100%;flex-wrap:wrap}
+section {scroll-margin-top:52px}
+.asset-tools {display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;font-size:13px}
+.asset-tools select,.archive-button {font:inherit;color:inherit;background:transparent;border:1px solid currentColor;padding:9px 12px}
+.asset-tools option {background:var(--paper);color:var(--ink)}
+.archive-button {font-weight:600;cursor:pointer}
+.asset-tools .archive-button {background:var(--ink);color:var(--paper);text-decoration:none}
+[data-bg="dark"] .archive-button {background:var(--paper);color:var(--ink)}
+.asset-tools a {text-decoration:underline;text-underline-offset:5px}
+.delivery-label,.hero-caption-note,.cat-item,.compare-plate-title {overflow-wrap:anywhere}
+
+.clearspace-box img {max-width:none;max-height:none}
+.clearspace-diagram {margin-top:22px}
+@media(max-width:900px) {
+ .hero-wall {min-height:auto;padding-block:36px 22px;gap:30px}
+ .hero-logo-frame {width:100%;height:clamp(160px,24svh,260px)}
+ .hero-logo-frame.is-compact-ratio {height:clamp(210px,32svh,320px)}
+ .compare-wall,.compare-wall.is-three,.overview-wall,.overview-wall.is-three {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+ .compare-plate-stage {height:130px;padding:10px 0}
+ .compare-wall .compare-plate-stage img {width:min(100%,130px)}
+
+
+ .compare-plate {padding-bottom:8px}
+ .compare-wall.is-three .compare-plate:last-child {grid-column:1/-1;width:calc(50% - 8px);justify-self:center}
+ .nav-links a:is([href="#delivery"],[href="#colophon"],[href="#applications"]) {display:inline-flex}
+ .catalogue-list {gap:4px 14px}
+ .cat-item {white-space:normal;max-width:100%;text-align:left}
+ .cat-item img {width:30px;height:22px;flex:none}
+ .asset-tools {width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center}
+ .asset-tools .archive-button {grid-column:1/-1;text-align:center}
+ .asset-tools #variant {grid-column:1;grid-row:2}
+ .asset-tools #heroSvgDl {grid-column:2;grid-row:2}
+ .asset-tools #pngSize {grid-column:1}
+ .asset-tools a:not(.archive-button) {border:1px solid var(--hairline-strong);text-decoration:none}
+ .asset-tools select {min-width:0;width:100%;border-color:var(--hairline-strong)}
+ .asset-tools a {text-align:center;min-height:40px;display:grid;place-items:center}
+ .compare-controls {gap:12px}
+ .lb-stage {min-height:0;padding:0}
+ .lb-actions {gap:10px}
+ .lb-bar {gap:6px}
+
+ .brand-mark-text {max-width:34vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
 @media print {
   @page { margin: 14mm 16mm; }
   html, body { background: #FFFFFF !important; color: #111110 !important; }
   .topbar, .catalogue-bar, .drawer-backdrop, .studio-drawer, .lightbox, .toast, .delivery-actions, .no-print { display: none !important; }
   .hero-wall { min-height: auto; padding-block: 12mm; background: #FFFFFF !important; color: #111110 !important; }
   .spread-section, .chromatic-section, .apps-section, .colophon-section { padding-block: 10mm; break-inside: avoid; }
-  .darkroom-plate, .vinyl-plate, .color-band, .app-icon-tile { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .darkroom-plate, .color-band { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 `;
 
@@ -942,7 +856,7 @@ export function renderToolboxDrawer({
 } = {}) {
   const inkBlock = hasInk ? `
     <div class="drawer-group">
-      <div class="drawer-group-label">标志色彩模式 (I)</div>
+      <div class="drawer-group-label">标志颜色 (I)</div>
       <div class="drawer-options" id="inkControls">
         <button type="button" class="drawer-opt" data-ink="original" aria-pressed="true">原色</button>
         <button type="button" class="drawer-opt" data-ink="black" aria-pressed="false">纯黑</button>
@@ -954,18 +868,18 @@ export function renderToolboxDrawer({
   const kbdRows = shortcuts.map(([label, key]) => `<div class="kbd-row"><span>${esc(label)}</span><span class="kbd-key">${esc(key)}</span></div>`).join('');
 
   return `<div class="drawer-backdrop" id="drawerBackdrop"></div>
-<aside class="studio-drawer" id="studioDrawer" aria-hidden="true" aria-label="工作室辅助工具">
+<aside class="studio-drawer" id="studioDrawer" aria-hidden="true" aria-label="工具">
   <div>
     <div class="drawer-head">
-      <span class="drawer-title">工作室工具箱</span>
+      <span class="drawer-title">工具</span>
       <button type="button" class="text-action" id="btnCloseToolbox">关闭</button>
     </div>
     <div class="drawer-group">
-      <div class="drawer-group-label">展墙画布底色 (B)</div>
+      <div class="drawer-group-label">底色 (B)</div>
       <div class="drawer-options" id="bgControls">
-        <button type="button" class="drawer-opt" data-bg="light" aria-pressed="true">美术纸白</button>
-        <button type="button" class="drawer-opt" data-bg="dark" aria-pressed="false">暗房墨黑</button>
-        <button type="button" class="drawer-opt" data-bg="gray" aria-pressed="false">中性灰</button>
+        <button type="button" class="drawer-opt" data-bg="light" aria-pressed="true">浅色</button>
+        <button type="button" class="drawer-opt" data-bg="dark" aria-pressed="false">深色</button>
+        <button type="button" class="drawer-opt" data-bg="gray" aria-pressed="false">灰色</button>
       </div>
     </div>
     ${inkBlock}
@@ -981,6 +895,7 @@ export function renderToolboxDrawer({
     <div class="drawer-group">
       <div class="drawer-group-label">${esc(specsTitle)}</div>
       <div class="spec-list" id="drawerSpecList"></div>
+      <p id="workDescription" hidden></p>
     </div>
   </div>
   <div>
@@ -996,6 +911,7 @@ export function renderLightbox({ hasInk = true } = {}) {
   <div class="lb-bar">
     <span id="lbTitle"></span>
     <div class="lb-actions">
+      <button type="button" class="text-action" id="lbFullscreen">全屏</button>
       <button type="button" class="text-action" id="lbBgBtn">切换底色</button>
       ${inkBtn}
       <button type="button" class="text-action" id="lbZoomOut">缩小</button>
@@ -1018,6 +934,108 @@ export function renderLightbox({ hasInk = true } = {}) {
 export const STUDIO_CLIENT_JS = `
   const $ = sel => document.querySelector(sel);
   const $$ = sel => [...document.querySelectorAll(sel)];
+  function showDescription(text) {
+    const note = $("#workDescription");
+    note.hidden = !text;
+    note.textContent = text || "";
+  }
+  function preferredBg(item, ink) {
+    return ink === "white" || (ink === "original" && (item.lightInk || item.tone)) ? "dark" : "light";
+  }
+  function stepLightbox(e, state, entries, field, refresh) {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return false;
+    e.preventDefault();
+    state[field] = (state[field] + (e.key === "ArrowRight" ? 1 : -1) + entries.length) % entries.length;
+    state.lbBg = preferredBg(entries[state[field]], state.lbInk);
+    refresh?.();
+    renderLightbox();
+    return true;
+  }
+  const fullscreen = $("#lbFullscreen");
+  fullscreen.hidden = !document.fullscreenEnabled;
+  fullscreen.addEventListener("click", async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await $("#lightbox").requestFullscreen();
+    } catch { showToast("浏览器未允许全屏"); }
+  });
+  document.addEventListener("fullscreenchange", () => {
+    fullscreen.textContent = document.fullscreenElement ? "退出全屏" : "全屏";
+  });
+  function closeFullscreen() {
+    if (document.fullscreenElement === $("#lightbox")) document.exitFullscreen();
+  }
+  // Route horizontal swipes through the keyboard navigation path.
+  function stepArtwork(key) {
+    document.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles:true}));
+  }
+  // Claim a horizontal drag during touchmove, before Chrome treats a fast
+  // release as a fling and consumes the next tap. Never filter later clicks.
+  for (const stage of $$(".hero-stage, .lb-stage")) {
+    let start;
+    stage.addEventListener("touchstart", e => {
+      start = e.touches.length === 1 ? e.touches[0] : null;
+    }, {passive:true});
+    stage.addEventListener("touchmove", e => {
+      if (!start || e.touches.length !== 1) { start = null; return; }
+      const point = e.touches[0];
+      const dx = Math.abs(point.clientX - start.clientX);
+      const dy = Math.abs(point.clientY - start.clientY);
+      if (dy > 8 && dy >= dx) start = null;
+      else if (dx > Math.max(8, 1.6 * dy) && e.cancelable) e.preventDefault();
+    }, {passive:false});
+    stage.addEventListener("touchcancel", () => { start = null; }, {passive:true});
+    stage.addEventListener("touchend", e => {
+      const origin = start;
+      start = null;
+      const end = e.changedTouches[0];
+      if (!origin || e.touches.length || end.identifier !== origin.identifier) return;
+      const dx = end.clientX - origin.clientX;
+      if (Math.abs(dx) > Math.max(50, 1.6 * Math.abs(end.clientY - origin.clientY)))
+        stepArtwork(dx < 0 ? "ArrowRight" : "ArrowLeft");
+    }, {passive:true});
+  }
+  document.addEventListener("keydown", e => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches?.('[role="button"]')) {
+      e.preventDefault();
+      e.target.click();
+    }
+  });
+  function measureClearspace(img, view, src, title) {
+    const scale = Math.min(175/view[2], 88/view[3]);
+    const width = Math.max(1, Math.round(view[2] * scale));
+    const height = Math.max(1, Math.round(view[3] * scale));
+    img.style.width = width + "px";
+    img.style.height = height + "px";
+    img.parentElement.style.padding = Math.min(width, height) / 4 + "px";
+    img.src = src;
+    img.alt = title;
+  }
+  function renderPalette(colors) {
+    const root = $("#colorBands");
+    if (!root) return;
+    for (const color of colors) {
+      const rgb = color.rgba?.slice(0,3) || hexToRgb(color.hex).split(", ").map(Number);
+      const [r,g,b] = rgb;
+      const band = document.createElement("div");
+      band.className = "color-band";
+      band.style.background = color.hex;
+      band.style.color = .2126*r + .7152*g + .0722*b > 152 ? "#111110" : "#F5F3EE";
+      const row = document.createElement("div");
+      row.className = "color-band-inner";
+      for (const value of ["var("+color.token+")", color.hex, "rgb("+rgb.join(", ")+")"]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = value;
+        button.setAttribute("aria-label", "复制 " + value);
+        button.addEventListener("click", () => copyText(value, value));
+        row.append(button);
+      }
+      band.append(row);
+      root.append(band);
+    }
+  }
+
   let toastTimer = null;
 
   function showToast(msg) {
@@ -1045,8 +1063,9 @@ export const STUDIO_CLIENT_JS = `
         ta.style.opacity = "0";
         document.body.appendChild(ta);
         ta.select();
-        document.execCommand("copy");
+        const copied = document.execCommand("copy");
         ta.remove();
+        if (!copied) throw Error("Clipboard unavailable");
       }
       showToast("已复制 " + label);
       return true;

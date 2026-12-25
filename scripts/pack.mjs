@@ -1,7 +1,8 @@
+import {digitalScenes, DIGITAL_CSS, DIGITAL_CLIENT} from './digital.mjs';
 // Packaging is entirely in memory. The CLI decides whether a destination may be written.
 import {dependency, parseSvgBytes} from './svg.mjs';
 import {
-  esc as escape, STUDIO_CSS, STUDIO_CLIENT_JS,
+  esc as escape, proposalId, artworkLabels, STUDIO_CSS, STUDIO_CLIENT_JS,
   renderTopbar, renderToolboxDrawer, renderLightbox
 } from './studio-ui.mjs';
 const pad = n => String(n).padStart(2,'0');
@@ -141,12 +142,12 @@ function favicon(frames) {
   return Buffer.concat([header,...frames]);
 }
 
-function proof(title, entries) {
+function proof(title, entries, downloads) {
   const first = entries[0];
   const isCompact = e => e.viewBox[2] / e.viewBox[3] < 1.5;
   const kindLabel = e => {
     const r = e.viewBox[2] / e.viewBox[3];
-    return r > 1.35 ? '横版 · Wordmark' : r < 0.9 ? '竖版 · Vertical' : '方形 · Emblem';
+    return r > 1.35 ? '横版' : r < 0.9 ? '竖版' : '方形';
   };
   const palette = [];
   const seenHex = new Set();
@@ -159,15 +160,14 @@ function proof(title, entries) {
     }
   }
 
-  // Pick best candidates for application mockups: prefer square/compact for App Icon if available
-  const iconEntry = entries.find(e => e.viewBox[2] === e.viewBox[3]) || entries.find(isCompact) || first;
-  const wideEntry = entries.find(e => !isCompact(e)) || first;
-
-  const clientEntries = entries.map(e => ({
+  const labels = artworkLabels(title, entries);
+  const clientEntries = entries.map((e,i) => ({
+    label: labels[i],
     number: e.number,
+    proposal: e.proposal,
     folder: e.folder,
     title: e.title,
-    description: e.description || '品牌视觉识别核心矢量资产，支持原色、单色黑与反白多媒介输出。',
+    description: e.description || '',
     viewBox: e.viewBox,
     kindLabel: kindLabel(e),
     isCompact: isCompact(e),
@@ -184,13 +184,13 @@ function proof(title, entries) {
       .map(f => ({path: f.path, variant: f.variant, width: f.width, height: f.height}))
   }));
 
-  const deliveryRows = entries.map(entry => {
+  const deliveryRows = entries.map((entry,index) => {
     const svgLinks = Object.keys(inks).map(key =>
       `<a class="text-action" href="${entry.folder}/svg/${key}.svg" download>${names[key]} SVG</a>`
     ).join('');
     const pngLinks = entry.files
       .filter(f => f.variant === 'original' && f.path.endsWith('.png'))
-      .map(f => `<a class="text-action" href="${f.path}" download>${f.width}×${f.height}</a>`)
+      .map(f => `<a class="text-action" href="${f.path}" download>原色 PNG ${f.width}×${f.height}</a>`)
       .join('');
     const icoLink = entry.favicon
       ? `<a class="text-action" href="${entry.folder}/favicon.ico" download>favicon.ico</a>`
@@ -201,7 +201,7 @@ function proof(title, entries) {
     return `
       <div class="delivery-row">
         <div>
-          <span class="delivery-label"><span class="mono" style="opacity:.6;margin-right:8px;">${entry.number}</span>${escape(entry.title)}</span>
+          <span class="delivery-label"><span class="mono" style="opacity:.6;margin-right:8px;">资产 ${entry.number}</span>${escape(labels[index])}</span>
           <span class="delivery-sub">${escape(kindLabel(entry))}</span>
         </div>
         <div class="delivery-actions">${svgLinks}${pngLinks}${icoLink}</div>
@@ -225,21 +225,22 @@ function proof(title, entries) {
     <main id="top">
       <section class="hero-wall" id="hero" data-bg="${first.lightInk ? 'dark' : 'light'}">
         <div class="wrap hero-stage">
-          <div class="hero-logo-frame ${isCompact(first) ? 'is-compact-ratio' : ''}" id="heroLogoFrame" role="button" tabindex="0" aria-label="放大查看主标">
+          <button type="button" class="hero-logo-frame ${isCompact(first) ? 'is-compact-ratio' : ''}" id="heroLogoFrame" aria-label="放大查看主标">
             <img id="heroLogoImg" src="${first.folder}/svg/original.svg" alt="${escape(first.title)}">
-            <div class="guides-layer" aria-hidden="true"><div class="guides-h"></div></div>
-          </div>
+            <span class="guides-layer" aria-hidden="true"><span class="guides-h"></span></span>
+          </button>
         </div>
         <div class="wrap hero-foot">
-          <div class="hero-lead-row">
-            <p class="hero-lead" id="heroLead">${escape(clientEntries[0].description)}</p>
-            <span class="hero-caption-note" id="heroCaptionNote">${first.number} / ${escape(first.title)}</span>
-          </div>
           <div class="catalogue-bar">
-            <div class="catalogue-list" id="heroSwitcher" role="tablist" aria-label="交付资产切换"></div>
-            <div class="delivery-actions">
-              <a class="text-action" id="heroSvgDl" href="${first.folder}/svg/original.svg" download>下载原稿 SVG</a>
-              <a class="text-action" href="colors.css" download>colors.css</a>
+            <div class="catalogue-list" id="heroSwitcher" role="group" aria-label="交付资产切换"></div>
+            <div class="asset-tools">
+              <a class="archive-button" href="assets.zip" download>下载全部素材 ZIP</a>
+              <select id="variant" aria-label="下载颜色">
+                <option value="original">原色</option><option value="black">单色黑</option><option value="white">反白</option>
+              </select>
+              <a id="heroSvgDl" download>下载 SVG</a>
+              <select id="pngSize" aria-label="PNG 像素尺寸"></select>
+              <a id="heroPngDl" download>下载 PNG</a>
             </div>
           </div>
         </div>
@@ -249,29 +250,25 @@ function proof(title, entries) {
         <div class="wrap spread-grid">
           <div class="darkroom-plate" id="spreadPlate" data-bg="dark">
             <div class="darkroom-plate-head">
-              <span id="plateAssetNum">ASSET ${first.number}</span>
+              <span id="plateAssetNum">${escape(labels[0])}</span>
               <div style="display:flex;gap:14px;">
                 <button type="button" class="text-action" data-plate-ink="white" style="color:inherit;">反白</button>
                 <button type="button" class="text-action" data-plate-ink="original" style="color:inherit;">原色</button>
                 <button type="button" class="text-action" data-plate-ink="black" style="color:inherit;">单色黑</button>
               </div>
             </div>
-            <div class="darkroom-plate-stage" id="plateLogoStage" role="button" tabindex="0" aria-label="在灯箱中查看当前资产">
+            <button type="button" class="darkroom-plate-stage" id="plateLogoStage" aria-label="在灯箱中查看当前资产">
               <img id="plateLogoImg" src="${first.folder}/svg/white.svg" alt="${escape(first.title)}">
-            </div>
-            <div class="darkroom-plate-foot">
-              <span id="plateTitle">${escape(first.title)}</span>
-              <span id="plateVariantLabel" class="mono">WHITE VARIANT</span>
-            </div>
+            </button>
           </div>
 
           <div class="editorial-col">
             <div>
-              <div class="kicker">Brand Architecture · 交付资产体系</div>
-              <h2 class="editorial-title">${escape(title)}<br>矢量与多媒介规范</h2>
+
+              <h2 class="editorial-title">${escape(title)}<br>组合</h2>
               <p class="editorial-copy" id="spreadDesc">${escape(clientEntries[0].description)}</p>
             </div>
-            <div class="lockup-index" id="lockupIndex" role="tablist" aria-label="资产目录"></div>
+            <div class="lockup-index" id="lockupIndex" role="group" aria-label="资产目录"></div>
           </div>
         </div>
       </section>
@@ -280,93 +277,26 @@ function proof(title, entries) {
       <section class="chromatic-section" id="chromatic">
         <div class="wrap chromatic-head">
           <div>
-            <div class="kicker">Chromatic Immersion · 品牌色彩系统</div>
-            <h2>标准色值与变量</h2>
+
+            <h2>颜色</h2>
           </div>
-          <span class="chromatic-hint">点击任意色带静默复制色值与 CSS 变量</span>
+
         </div>
         <div class="color-bands" id="colorBands"></div>
       </section>` : ''}
 
       <section class="apps-section" id="applications">
         <div class="wrap">
-          <div class="apps-intro">
-            <div>
-              <div class="kicker">Applications &amp; Clear Space · 真实媒介与留白</div>
-              <h2>跨媒介比例与最小尺度校验</h2>
-            </div>
-            <p>所有交付版本在深底唱片封套、浅底网页导航、应用图标与棉纸名片上保持一致的几何张力，四周建议保留至少四分之一短边的安全留白。</p>
-          </div>
-          <div class="apps-spread">
-            <div class="vinyl-plate">
-              <div class="vinyl-meta-top">
-                <span>${escape(title)} · EDITION</span>
-                <span class="mono">ARCHIVE 01</span>
-              </div>
-              <div class="vinyl-center">
-                <img src="${first.folder}/svg/${first.lightInk ? 'original' : 'white'}.svg" alt="${escape(first.title)}">
-              </div>
-              <div class="vinyl-meta-bottom">
-                <span>${escape(first.title)}</span>
-                <span class="mono">${escape(kindLabel(first))}</span>
-              </div>
-            </div>
-
-            <div class="apps-right-stack">
-              <div class="specimen-block">
-                <div class="specimen-label"><span>网页导航栏</span><span class="mono">HEADER</span></div>
-                <div class="mock-webnav">
-                  <div class="mock-webnav-logo">
-                    <img src="${wideEntry.folder}/svg/${wideEntry.lightInk ? 'black' : 'original'}.svg" alt="${escape(wideEntry.title)}">
-                  </div>
-                  <div class="mock-webnav-links">
-                    <span>Overview</span><span>Works</span><span>Archive</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="specimen-block">
-                <div class="specimen-label"><span>桌面图标与棉纸名片</span><span>实体触感</span></div>
-                <div class="mock-devices-row">
-                  <div class="app-icon-tile">
-                    <img src="${iconEntry.folder}/svg/${iconEntry.lightInk ? 'original' : 'white'}.svg" alt="${escape(iconEntry.title)}">
-                  </div>
-                  <div class="cotton-card">
-                    <div class="cotton-card-info">${escape(title)}<br>OFFICIAL BRAND ARCHIVE</div>
-                    <div class="cotton-card-logo">
-                      <img src="${first.folder}/svg/${first.lightInk ? 'black' : 'original'}.svg" alt="${escape(first.title)}">
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="specimen-block">
-                <div class="specimen-label"><span>安全留白与极小尺度清晰度</span><span class="mono">48 / 24 / 16 px</span></div>
-                <div class="clearspace-diagram">
-                  <div class="clearspace-box">
-                    <img src="${first.folder}/svg/${first.lightInk ? 'black' : 'original'}.svg" alt="${escape(first.title)}">
-                  </div>
-                  <div class="optical-scale-row">
-                    ${[48, 24, 16].map(s => `
-                      <div class="optical-sample">
-                        <img src="${iconEntry.folder}/svg/${iconEntry.lightInk ? 'black' : 'original'}.svg" width="${s}" height="${s}" style="object-fit:contain;" alt="${s}px">
-                        <span>${s} px</span>
-                      </div>
-                    `).join('')}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          ${digitalScenes(title, clientEntries)}
         </div>
       </section>
 
       <section class="colophon-section" id="delivery">
         <div class="wrap colophon-grid">
           <div>
-            <div class="kicker">Colophon · 资产交付目录</div>
-            <h2 class="colophon-title">离线无损资产清单</h2>
-            <p class="colophon-note">PNG 沿用原稿透明度，反白版本置于暗房预览。请在实际投放尺寸复核自动单色版的细节。</p>
+
+            <h2 class="colophon-title">全部文件</h2>
+
           </div>
           <div class="delivery-table">
             ${deliveryRows}
@@ -378,10 +308,6 @@ function proof(title, entries) {
               </div>
             </div>
           </div>
-        </div>
-        <div class="wrap colophon-foot">
-          <span>${escape(title)} · 交付门户 (${entries.length} 份源稿)</span>
-          <span class="mono">GALLERY MONOGRAPH · PACKED ARCHIVE</span>
         </div>
       </section>
     </main>
@@ -409,7 +335,7 @@ function proof(title, entries) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)} · 标志交付画册</title>
-<style>${STUDIO_CSS}</style>
+<style>${STUDIO_CSS}${DIGITAL_CSS}</style>
 </head>
 <body>
 ${body}
@@ -420,7 +346,7 @@ ${body}
   const PALETTE = ${JSON.stringify(palette.map(c => ({hex: c.hex, rgba: c.rgba, token: c.token, source: c.source}))).replaceAll('<', '\\u003c')};
   const state = {
     idx: 0,
-    plateInk: ENTRIES[0].lightInk ? "original" : "white",
+    plateInk: "white",
     bg: ENTRIES[0].lightInk ? "dark" : "light",
     bgManual: false,
     ink: "original",
@@ -433,6 +359,20 @@ ${body}
   };
 
   ${STUDIO_CLIENT_JS}
+  ${DIGITAL_CLIENT}
+
+  // Chrome treats local file links as cross-origin and can ignore download.
+  // Keep the original href for direct access, and save the packaged bytes on click.
+  const downloads = ${JSON.stringify(downloads).replaceAll('<', '\\u003c')};
+  document.addEventListener("click", e => {
+    const link = e.target.closest("a[download]");
+    if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const path = link.getAttribute("href");
+    if (!Object.hasOwn(downloads, path)) return;
+    e.preventDefault();
+    const bytes = Uint8Array.from(atob(downloads[path]), c => c.charCodeAt(0));
+    triggerDownload(new Blob([bytes]), link.download || path.replaceAll("/", "-"));
+  });
 
   function effectiveBg(entry) {
     if (state.bgManual) return state.bg;
@@ -441,9 +381,21 @@ ${body}
     return entry.lightInk ? "dark" : "light";
   }
 
-  function isLightRgb(rgba) {
-    return (0.2126 * rgba[0] + 0.7152 * rgba[1] + 0.0722 * rgba[2]) > 152;
+  function updateDownloads(entry) {
+    const variant = $("#variant").value;
+    const sizes = $("#pngSize");
+    const previous = sizes.value;
+    const files = entry.pngs.filter(f => f.variant === variant);
+    sizes.replaceChildren(...files.map(f => new Option(f.width+" × "+f.height, Math.max(f.width,f.height))));
+    sizes.value = files.some(f => String(Math.max(f.width,f.height)) === previous)
+      ? previous : String(Math.max(...files.map(f => Math.max(f.width,f.height))));
+    $("#heroSvgDl").href = entry.svg[variant];
+    $("#heroPngDl").href = files[sizes.selectedIndex].path;
+    for (const a of [$("#heroSvgDl"), $("#heroPngDl")])
+      a.download = entry.folder + "-" + a.getAttribute("href").split("/").pop();
   }
+  for (const sel of ["#variant","#pngSize"])
+    $(sel).addEventListener("change", () => updateDownloads(ENTRIES[state.idx]));
 
   function renderAll() {
     const entry = ENTRIES[state.idx];
@@ -456,37 +408,40 @@ ${body}
     frame.classList.toggle("is-compact-ratio", entry.isCompact);
     $("#heroLogoImg").src = entry.svg[state.ink];
     $("#heroLogoImg").alt = entry.title;
-    $("#heroLead").textContent = entry.description;
-    $("#heroCaptionNote").textContent = entry.number + " / " + entry.title;
-    $("#heroSvgDl").href = entry.svg[state.ink];
+    showDescription(entry.description);
+    renderScenes(entry);
+    updateDownloads(entry);
 
-    $("#heroSwitcher").innerHTML = ENTRIES.map((e, i) => \`
-      <button type="button" class="cat-item \${state.idx === i ? "is-active" : ""}" data-entry-idx="\${i}" role="tab" aria-selected="\${state.idx === i}">
-        <span class="cat-num">\${e.number}</span><span>\${e.title}</span>
+    if (!$("#heroSwitcher").children.length) $("#heroSwitcher").innerHTML = ENTRIES.map((e, i) => \`
+      <button type="button" class="cat-item" data-entry-idx="\${i}">
+        <span>\${e.label}</span>
       </button>
     \`).join("");
 
     // Section 2 darkroom spread
     const plate = $("#spreadPlate");
-    plate.dataset.bg = state.plateInk === "black" ? "light" : "dark";
-    $("#plateAssetNum").textContent = "ASSET " + entry.number;
+    document.querySelectorAll("[data-plate-ink]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.plateInk === state.plateInk)));
+    plate.dataset.bg = state.plateInk === "white" || (state.plateInk === "original" && entry.lightInk) ? "dark" : "light";
+    $("#plateAssetNum").textContent = entry.label;
     $("#plateLogoImg").src = entry.svg[state.plateInk];
-    $("#plateTitle").textContent = entry.title;
-    $("#plateVariantLabel").textContent = state.plateInk.toUpperCase() + " VARIANT";
     $("#spreadDesc").textContent = entry.description;
 
-    $("#lockupIndex").innerHTML = ENTRIES.map((e, i) => \`
-      <button type="button" class="lockup-row \${state.idx === i ? "is-active" : ""}" data-entry-idx="\${i}" role="tab" aria-selected="\${state.idx === i}">
+    if (!$("#lockupIndex").children.length) $("#lockupIndex").innerHTML = ENTRIES.map((e, i) => \`
+      <button type="button" class="lockup-row" data-entry-idx="\${i}">
         <span class="lockup-row-left">
-          <span class="lockup-row-num">\${e.number}</span>
-          <span class="lockup-row-title">\${e.title}</span>
+          <span class="lockup-row-title">\${e.label}</span>
         </span>
         <span class="lockup-row-sub">\${e.kindLabel}</span>
       </button>
     \`).join("");
 
+    for (const button of document.querySelectorAll("[data-entry-idx]")) {
+      const selected = Number(button.dataset.entryIdx) === state.idx;
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    }
     $("#drawerSpecList").innerHTML = \`
-      <div class="spec-item"><span>当前资产</span><strong>\${entry.number} \${entry.title}</strong></div>
+      <div class="spec-item"><span>当前资产</span><strong>\${entry.label}</strong></div>
       <div class="spec-item"><span>ViewBox</span><strong>\${entry.viewBox.join(" ")}</strong></div>
       <div class="spec-item"><span>网站图标</span><strong>\${entry.favicon ? "包含 favicon.ico" : "非方形"}</strong></div>
     \`;
@@ -496,21 +451,7 @@ ${body}
     $("#btnGuides").setAttribute("aria-pressed", String(state.guides));
   }
 
-  if (PALETTE.length && $("#colorBands")) {
-    $("#colorBands").innerHTML = PALETTE.map((c, i) => {
-      const text = isLightRgb(c.rgba) ? "#111110" : "#F5F3EE";
-      return \`
-        <button type="button" class="color-band" data-color-idx="\${i}" style="background:\${c.hex};color:\${text};border-top:1px solid rgba(17,17,16,0.08);">
-          <div class="color-band-inner">
-            <span class="color-band-name">\${c.source} · \${c.token}</span>
-            <span class="color-band-spec">\${c.hex}</span>
-            <span class="color-band-spec">RGB(\${c.rgba.slice(0, 3).join(", ")})</span>
-            <span class="color-band-feedback">COPY</span>
-          </div>
-        </button>
-      \`;
-    }).join("");
-  }
+  renderPalette(PALETTE);
 
   function setDrawer(open) {
     state.drawerOpen = open;
@@ -531,6 +472,7 @@ ${body}
   }
 
   function closeLightbox() {
+    closeFullscreen();
     state.lbOpen = false;
     $("#lightbox").classList.remove("is-open");
     $("#lightbox").setAttribute("aria-hidden", "true");
@@ -539,7 +481,7 @@ ${body}
   function renderLightbox() {
     const entry = ENTRIES[state.idx];
     $("#lightbox").dataset.bg = state.lbBg;
-    $("#lbTitle").textContent = entry.number + " · " + entry.title;
+    $("#lbTitle").textContent = entry.label;
     $("#lbCaption").textContent = entry.description;
     const inner = $("#lbStageInner");
     inner.innerHTML = '<img src="' + entry.svg[state.lbInk] + '" alt="' + entry.title + '">';
@@ -554,24 +496,8 @@ ${body}
     const plateBtn = e.target.closest("[data-plate-ink]");
     if (plateBtn) { state.plateInk = plateBtn.dataset.plateInk; renderAll(); return; }
 
-    const band = e.target.closest("[data-color-idx]");
-    if (band) {
-      const c = PALETTE[Number(band.dataset.colorIdx)];
-      copyText(c.hex + " / rgb(" + c.rgba.slice(0, 3).join(", ") + ") / var(" + c.token + ")", c.hex).then(ok => {
-        if (!ok) return;
-        band.classList.add("is-copied");
-        const fb = band.querySelector(".color-band-feedback");
-        fb.textContent = "COPIED";
-        setTimeout(() => { band.classList.remove("is-copied"); fb.textContent = "COPY"; }, 1200);
-      });
-      return;
-    }
-
     if (e.target.closest("#btnDownloadCss")) {
-      const a = document.createElement("a");
-      a.href = "colors.css";
-      a.download = "colors.css";
-      a.click();
+      $('a[href="colors.css"]').click();
       showToast("已下载 colors.css");
       return;
     }
@@ -584,7 +510,7 @@ ${body}
   });
 
   $("#heroLogoFrame").addEventListener("click", () => openLightbox());
-  $("#plateLogoStage").addEventListener("click", () => openLightbox(state.plateInk, state.plateInk === "black" ? "light" : "dark"));
+  $("#plateLogoStage").addEventListener("click", () => openLightbox(state.plateInk, $("#spreadPlate").dataset.bg));
   $("#btnOpenToolbox").addEventListener("click", () => setDrawer(!state.drawerOpen));
   $("#btnCloseToolbox").addEventListener("click", () => setDrawer(false));
   $("#drawerBackdrop").addEventListener("click", () => setDrawer(false));
@@ -593,20 +519,21 @@ ${body}
   $("#btnPrint").addEventListener("click", () => { setDrawer(false); window.print(); });
   $("#lbClose").addEventListener("click", closeLightbox);
   $("#lbBgBtn").addEventListener("click", () => { state.lbBg = cycleBg(state.lbBg); renderLightbox(); });
-  $("#lbInkBtn").addEventListener("click", () => { state.lbInk = cycleInk(state.lbInk); renderLightbox(); });
+  $("#lbInkBtn").addEventListener("click", () => { state.lbInk = cycleInk(state.lbInk); state.lbBg = preferredBg(ENTRIES[state.idx], state.lbInk); renderLightbox(); });
   $("#lbZoomIn").addEventListener("click", () => { state.lbZoom = Math.min(3, +(state.lbZoom + 0.25).toFixed(2)); renderLightbox(); });
   $("#lbZoomOut").addEventListener("click", () => { state.lbZoom = Math.max(0.5, +(state.lbZoom - 0.25).toFixed(2)); renderLightbox(); });
 
   document.addEventListener("keydown", e => {
-    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === "SELECT" || e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
     const k = e.key.toLowerCase();
     if (e.key === "Escape") {
       if (state.lbOpen) return closeLightbox();
       if (state.drawerOpen) return setDrawer(false);
     }
     if (state.lbOpen) {
+      if (stepLightbox(e, state, ENTRIES, "idx", renderAll)) return;
       if (k === "b") { state.lbBg = cycleBg(state.lbBg); renderLightbox(); }
-      if (k === "i") { state.lbInk = cycleInk(state.lbInk); renderLightbox(); }
+      if (k === "i") { state.lbInk = cycleInk(state.lbInk); state.lbBg = preferredBg(ENTRIES[state.idx], state.lbInk); renderLightbox(); }
       if (k === "+" || k === "=") { state.lbZoom = Math.min(3, +(state.lbZoom + 0.25).toFixed(2)); renderLightbox(); }
       if (k === "-") { state.lbZoom = Math.max(0.5, +(state.lbZoom - 0.25).toFixed(2)); renderLightbox(); }
       return;
@@ -677,12 +604,19 @@ export async function pack(marks,{sizes,title}={}) {
           variant:key,usage:'网站图标',sizes:iconSizes});
       }
     }
-    entries.push({number,folder,source:mark.name,title:mark.title,description:mark.desc,viewBox:mark.view,
+    const proposal = proposalId(mark.name);
+    entries.push({number,proposal,folder,source:mark.name,title:mark.title,description:mark.desc,viewBox:mark.view,
       favicon:square,lightInk,colors,unresolvedColors:unknown,notes,files});
   }
   css.push('}','');
   zip.file('colors.css',css.join('\n'));
-  zip.file('index.html',proof(title,entries));
   zip.file('manifest.json',JSON.stringify({title,pngLongEdges:edges,marks:entries},null,2)+'\n');
+  const downloads = Object.create(null);
+  for (const file of Object.values(zip.files)) {
+    if (!file.dir) downloads[file.name] = await file.async('base64');
+  }
+  // Build the offline asset bundle before adding the portal itself.
+  zip.file('assets.zip',await zip.generateAsync({type:'nodebuffer',compression:'DEFLATE'}),{compression:'STORE'});
+  zip.file('index.html',proof(title, entries, downloads));
   return zip.generateAsync({type:'nodebuffer',compression:'DEFLATE',compressionOptions:{level:6},platform:'DOS'});
 }

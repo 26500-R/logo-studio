@@ -234,16 +234,16 @@ function markPanel(mark,i) {
       <div class="table-wrap"><table><thead><tr><th>像素</th><th>浅 / 深</th><th>墨面</th><th>孔洞</th><th>细线</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
       <details open><summary>像素级放大检视</summary><div class="zoom">${zoom}</div></details></div>
-      <div><h3>建议复核 <small>${findings.length} 项</small></h3>${notes?'<ul>'+notes+'</ul>':'<p class="muted-note">未触发自动提示。请在实际投放载体上复核图形辨识度与字距。</p>'}</div>
+      <div><h3>建议复核 <small>${findings.length} 项</small></h3>${notes?'<ul>'+notes+'</ul>':'<p class="muted-note">未发现异常</p>'}</div>
     </section></article>`;
 }
 
 function comparePanel(marks,comparisons) {
   if (!comparisons.length) return '';
   const link = i=>`<a href="#mark-${i}">${idx(i)}　${esc(marks[i].title)}</a>`;
-  return `<section class="compare"><div class="kicker">Silhouette Overlap · 轮廓重合校验</div>
+  return `<section class="compare">
   <h2>轮廓重叠程度</h2>
-  <p class="lead-p">去除透明外边距后，将轮廓等比居中，计算相交面积占合并面积的比例。值越大，外形越接近。</p>
+
   <div class="table-wrap"><table><thead><tr><th>方案</th><th>对照</th><th>交并比</th><th>观察</th></tr></thead>
   <tbody>${comparisons.map(c=>`<tr><td>${link(c.left)}</td><td>${link(c.right)}</td>
     <td class="mono">${pct(c.iouPct)}</td><td>${c.similar?'<strong>轮廓相近</strong>':'—'}</td></tr>`).join('')}</tbody></table></div>
@@ -251,10 +251,6 @@ function comparePanel(marks,comparisons) {
 }
 
 const styles = TOKENS_CSS + `
-.topbar-static{border-bottom:1px solid var(--hairline);height:48px;display:flex;align-items:center}
-.topbar-static .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.brand-mark{font-family:var(--font-display);font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
-.kicker{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
 .audit-hero{padding-block:clamp(32px,5vw,64px);border-bottom:1px solid var(--hairline)}
 .audit-hero h1{margin:0 0 12px;font-family:var(--font-display);font-size:clamp(26px,3.6vw,44px);font-weight:500;letter-spacing:-.025em;line-height:1.15}
 .lead-p{margin:0;color:var(--muted);max-width:62ch}
@@ -329,7 +325,7 @@ footer p{margin:6px 0;font-size:12px;color:var(--muted);max-width:74ch}
 @media print{
   @page{margin:14mm 16mm}
   body{background:#fff!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-  .controls-bar,.topbar-static{display:none}
+  .controls-bar{display:none}
   .audit-article{break-inside:avoid}
 }
 `;
@@ -342,7 +338,7 @@ export function auditHtml(report) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
 <title>光学尺度与细节检视</title><style>${styles}</style></head>
 <body>
-<header class="topbar-static"><div class="wrap"><span class="brand-mark">OPTICAL AUDIT</span><span class="mono muted-meta">${String(marks.length).padStart(2,'0')} STUDIES</span></div></header>
+
 <main class="wrap">
 <input class="sr-radio" type="radio" name="audit-bg" id="bg-light" checked>
 <input class="sr-radio" type="radio" name="audit-bg" id="bg-dark">
@@ -350,27 +346,27 @@ export function auditHtml(report) {
 <input class="sr-radio" type="radio" name="audit-flt" id="flt-all" checked>
 <input class="sr-radio" type="radio" name="audit-flt" id="flt-warn">
 <section class="audit-hero">
-  <div class="kicker">Optical Inspection · 小尺寸与轮廓校验</div>
-  <h1>标志细节检视报告</h1>
-  <p class="lead-p">先看实尺寸像素采样，再对照 512 px 参照图确认孔洞、笔画与单色边界。建议在 100% 缩放下目视复核。</p>
+
+  <h1>标志检查</h1>
+
   ${lead ? `<div class="hero-showcase">${pic(lead.samples.at(-1).png, lead.title)}</div>` : ''}
 </section>
 <div class="controls-bar">
   <div class="ctrl-group">
     <span class="ctrl-label">画布底色</span>
-    <label class="ctrl-opt" for="bg-light">美术纸白</label>
-    <label class="ctrl-opt" for="bg-dark">暗房墨黑</label>
-    <label class="ctrl-opt" for="bg-gray">中性灰</label>
+    <label class="ctrl-opt" for="bg-light">浅色</label>
+    <label class="ctrl-opt" for="bg-dark">深色</label>
+    <label class="ctrl-opt" for="bg-gray">灰色</label>
   </div>
   <div class="ctrl-group">
-    <span class="ctrl-label">告警筛选</span>
+    <span class="ctrl-label">筛选</span>
     <label class="ctrl-opt" for="flt-all">全部 (${marks.length})</label>
     <label class="ctrl-opt" for="flt-warn">仅看需复核 (${marks.filter(m => m.findings.length > 0).length})</label>
   </div>
 </div>
 ${comparePanel(marks,comparisons)}${marks.map(markPanel).join('')}
-<footer><h3>检视口径说明</h3>
+<footer><details><summary>计算方法</summary>
 <p>每张样本均从原始矢量独立渲染。以参照图最高不透明度的一半为阈值，相邻或对角相接的像素视为同一块墨面，四向不通外部的空白计为孔洞。</p>
 <p>细线占比估计缩小后局部宽度不足 1 px 的墨面比例（尖角亦计入）；重心仅按不透明度加权；单色预览统一墨色并保留原有透明度。提示项用于辅助定位复核细节，刻意的不对称与满版底色请结合实际用途判断。</p>
-</footer></main></body></html>`;
+</details></footer></main></body></html>`;
 }

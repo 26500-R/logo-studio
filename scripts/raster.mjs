@@ -358,17 +358,17 @@ export async function compare(file1,file2,{format='html'}={}) {
 </head>
 <body>
 ${renderTopbar({
-  brand: 'COMPARE',
+  brand: '图像差异',
   links: [
-    {href: '#triptych', label: '三联对照'},
-    {href: '#overlay', label: '叠加检视'},
-    {href: '#stats', label: '像素统计'}
+    {href: '#triptych', label: '对比'},
+    {href: '#overlay', label: '叠加'},
+    {href: '#stats', label: '统计'}
   ],
   hasToolbox: false
 })}
 <main id="top" class="wrap">
   <section class="cmp-hero">
-    <div class="kicker">Silhouette &amp; Chromatic Delta · ${w} × ${h} px</div>
+    <div class="kicker">${w} × ${h} px</div>
     <h1 class="cmp-iou">${report.iouPct}% 轮廓重合</h1>
     <div class="cmp-metrics">
       <div class="cmp-metric"><span>封闭孔洞变化</span><strong>${report.reference.holes} → ${report.candidate.holes}</strong></div>
@@ -380,11 +380,11 @@ ${renderTopbar({
 
   <section class="cmp-section" id="triptych">
     <div class="cmp-head">
-      <div><div class="kicker">Triptych · 三联展墙</div><h2>参考图、候选稿与差异热力图</h2></div>
+      <div><h2>图像对比</h2></div>
       <div class="bg-switch no-print" id="bgSwitch">
-        <button type="button" class="bg-btn is-active" data-bg="white">纯白</button>
-        <button type="button" class="bg-btn" data-bg="dark">暗房墨黑</button>
-        <button type="button" class="bg-btn" data-bg="gray">中性灰</button>
+        <button type="button" class="bg-btn is-active" aria-pressed="true" data-bg="white">纯白</button>
+        <button type="button" class="bg-btn" aria-pressed="false" data-bg="dark">深色</button>
+        <button type="button" class="bg-btn" aria-pressed="false" data-bg="gray">灰色</button>
         <button type="button" class="text-action" id="btnCmpPrint" style="margin-left:8px;">打印 / PDF</button>
       </div>
     </div>
@@ -410,9 +410,9 @@ ${renderTopbar({
         <img id="overlayCand" src="${candPng}" alt="候选稿" style="opacity:0.5;">
       </div>
       <div>
-        <div class="kicker">Overlay · 叠加透明度检视</div>
-        <h2 style="margin:0 0 12px;font-family:var(--font-display);font-size:24px;font-weight:500;">亚像素对齐与边界位移</h2>
-        <p style="margin:0;color:var(--muted);">拖动下方滑杆调整候选稿叠加透明度，对照两版轮廓边缘、字腔大小与对齐偏移。</p>
+
+        <h2 style="margin:0 0 12px;font-family:var(--font-display);font-size:24px;font-weight:500;">叠加透明度</h2>
+
         <div class="slider-row no-print">
           <span class="mono" style="font-size:12px;color:var(--muted);">原图 0%</span>
           <input type="range" id="opacitySlider" min="0" max="100" value="50" aria-label="候选稿叠加透明度">
@@ -423,16 +423,14 @@ ${renderTopbar({
   </section>
 
   <section class="cmp-section" id="stats" style="border-bottom:0;">
-    <div class="kicker">Regional Statistics · 分区像素差异统计</div>
-    <h2 style="margin:0 0 18px;font-family:var(--font-display);font-size:22px;font-weight:500;">按原图主色分区统计</h2>
+
+    <h2 style="margin:0 0 18px;font-family:var(--font-display);font-size:22px;font-weight:500;">颜色差异</h2>
     ${report.regions.length ? `
       <table class="cmp-table">
         <thead><tr><th>原图主色</th><th>原图像素</th><th>缺失像素</th><th>显著变色</th></tr></thead>
         <tbody>${regionRows}</tbody>
       </table>` : '<p style="color:var(--muted);">无可统计的重合色彩区域。</p>'}
-    <p style="margin-top:20px;font-size:12px;color:var(--muted);max-width:74ch;">
-      按长边等比缩放并居中补透明边，保留原有留白且不自动配准。透明度达到 128 计入轮廓，平均 RGB 通道差达到 16 计作显著变色。不透明底板会掩盖形状差异，请结合目视复查字形与接缝。
-    </p>
+    <details><summary>计算方法</summary>按长边等比缩放，居中补透明边。透明度 ≥ 128 计入轮廓，平均 RGB 通道差 ≥ 16 计为显著变色。</details>
   </section>
 </main>
 <script>
@@ -451,7 +449,7 @@ ${renderTopbar({
     const btn = e.target.closest("[data-bg]");
     if (!btn) return;
     const bg = btn.dataset.bg;
-    document.querySelectorAll("#bgSwitch .bg-btn").forEach(b => b.classList.toggle("is-active", b === btn));
+    document.querySelectorAll("#bgSwitch .bg-btn").forEach(b => { b.classList.toggle("is-active", b === btn); b.setAttribute("aria-pressed", String(b === btn)); });
     document.querySelectorAll(".tri-stage, #overlayStage").forEach(el => el.dataset.bg = bg);
   });
   document.getElementById("btnCmpPrint")?.addEventListener("click", () => window.print());

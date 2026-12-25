@@ -6,12 +6,7 @@
 
 **NOON · 定制字标**　为正午开场的电子音乐派对设计。两个 O 共用轮廓，字孔朝同一侧倾斜，像两个人踩着同一拍起舞。
 
-<p align="center">
-  <img src="./docs/showcase/beat-paper.webp" width="49%" alt="BEAT 蓝紫色三折角标志压印在米白纸上">
-  <img src="./docs/showcase/beat-patch.webp" width="49%" alt="BEAT 黑色三折角标志绣在橙色织标上，缝于黑色器材包">
-</p>
-
-**BEAT / 错拍 · 图形标志**　同一个折角重复三次，错开的切口留出空拍。两张概念样机以仓库示例导出的 PNG 为参考，用 GPT 生图模拟纸面压印和织标刺绣。
+**BEAT / 错拍 · 图形标志**　同一个折角重复三次，错开的切口留出空拍。
 
 **先看创意，再决定精修哪一款。** 可以只用 SVG 比较构字方式，也可以像上面的 NOON 一样，用 GPT 生图探索字形。
 
@@ -21,14 +16,14 @@
 
 ![提案展墙首屏](./docs/showcase/gallery-board-hero.webp)
 
-**沉浸式提案展墙（`board` / `gallery` / `guide`）**　首屏上方三分之一光学居中呈现标志主体，底部细发丝线切换提案与总览；右上角「工具」抽屉收纳浅/深/中性灰画布、原色/纯黑/反白切换、安全参考线、全屏灯箱缩放与离线 SVG/PNG 导出。
+**沉浸式提案展墙（`board` / `gallery` / `guide`）**　标志随画幅比例居中显示。提案页可用缩略图选稿，按 V 总览、C 对比，按左右键或在图上横滑切换。点标志或按 F 进入灯箱，支持浏览器全屏、缩放和 Esc 退出。
 
 <p align="center">
   <img src="./docs/showcase/gallery-board-compare.webp" width="49%" alt="中英文多方案无框并排对比">
   <img src="./docs/showcase/gallery-pack-spread.webp" width="49%" alt="品牌交付门户暗房跨页与反白变体">
 </p>
 
-**无框并排对比与品牌交付门户（`board` / `pack`）**　支持 2–3 套方案同屏对照；`pack` 解压后的 `index.html` 以 60/40 暗房跨页、整幅品牌色带（点击静默复制 HEX / RGB / CSS 变量）、应用实景拼版与版记下载目录交付全部矢量与位图资产。
+**无框并排对比与品牌交付门户（`board` / `pack`）**　进入对比时保留当前方案，可选 2–3 稿。提案页只导出单件原色文件。将选中的编号 SVG 交给 pack，解压后打开 index.html，可按颜色和尺寸下载文件，也可下载全部素材 ZIP。点击色带上的 HEX、RGB 或变量名分别复制。电脑、手机和互联网场景可切换资产与深浅模式，全部离线绘制。
 
 <p align="center">
   <img src="./docs/showcase/gallery-audit.webp" width="49%" alt="光学尺度与细节检视报告">
