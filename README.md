@@ -3,16 +3,16 @@
 <p align="center">在 Codex 中比较标志方案、精修字形，导出 SVG 和多尺寸 PNG。</p>
 
 <p align="center">
-  <a href="./SKILL.md"><img src="./docs/badges/codex.svg" alt="Codex Skill"></a>
-  <a href="./SKILL.md"><img src="./docs/badges/version.svg" alt="技能版本 3.0.1"></a>
-  <a href="./LICENSE"><img src="./docs/badges/license.svg" alt="Codex 版新增与改写部分适用 MITNC-1.0，上游原作适用 MIT"></a>
+  <a href="./SKILL.md"><img src="https://cdn.jsdelivr.net/gh/26500-R/logo-studio@main/docs/badges/codex.svg" alt="Codex Skill"></a>
+  <a href="./SKILL.md"><img src="https://cdn.jsdelivr.net/gh/26500-R/logo-studio@main/docs/badges/version.svg" alt="技能版本 3.0.1"></a>
+  <a href="./LICENSE"><img src="https://cdn.jsdelivr.net/gh/26500-R/logo-studio@main/docs/badges/license.svg" alt="Codex 版新增与改写部分适用 MITNC-1.0，上游原作适用 MIT"></a>
 </p>
 
 <p align="center">
   中文 · <a href="./README.en.md">English</a> &nbsp; | &nbsp; <a href="#安装">安装</a> · <a href="#noon-案例">NOON 案例</a>
 </p>
 
-![NOON 选稿画廊。01 连体双 O 已收藏，02 字形向中心收拢，03 四瓣印记呼应双 O 的菱形内孔，04 的笑脸搭配手绘字标，两个 O 略微下沉。](./docs/showcase/noon-selection.webp)
+![NOON 选稿画廊。01 连体双 O 已收藏，02 字形向中心收拢，03 四瓣印记呼应双 O 的菱形内孔，04 的笑脸搭配手绘字标，两个 O 略微下沉。](https://cdn.jsdelivr.net/gh/26500-R/logo-studio@main/docs/showcase/noon-selection.webp)
 
 ## 安装
 
@@ -69,7 +69,7 @@ logo-studio，先将旧版完整备份
 明显放大两个倾斜的字孔。
 ```
 
-![反白字标对照，左侧 01 字孔较窄，右侧 01a 放大两个斜字孔，保留两端的 N](./docs/showcase/noon-refinement.webp)
+![反白字标对照，左侧 01 字孔较窄，右侧 01a 放大两个斜字孔，保留两端的 N](https://cdn.jsdelivr.net/gh/26500-R/logo-studio@main/docs/showcase/noon-refinement.webp)
 
 左侧为原稿 **01**，右侧为 **01a**。放大的字孔让两个 O 在小尺寸下更易分辨。跨对话继续时，附上原稿和画廊下载的 `selection.json` 以核对版本。
 
@@ -85,11 +85,11 @@ PNG 长边为 16、24、32、48、
 128、512、1024 px。
 ```
 
-![01a 的蓝色双斜形用于手机桌面图标、通知、启动页、应用首页和移动网页](./docs/showcase/noon-mobile.webp)
+![01a 的蓝色双斜形用于手机桌面图标、通知、启动页、应用首页和移动网页](https://cdn.jsdelivr.net/gh/26500-R/logo-studio@main/docs/showcase/noon-mobile.webp)
 
 用 `guide` 核对配色和安全留白。完整解压 `pack` 生成的 `NOON.zip`，打开 `index.html` 查看数字应用，按资产、颜色和尺寸下载文件。
 
-![NOON 01a 交付页截图，横版标志下方可选择图形、字标、上下版和小图标，以及下载颜色与尺寸](./docs/showcase/noon-delivery.webp)
+![NOON 01a 交付页截图，横版标志下方可选择图形、字标、上下版和小图标，以及下载颜色与尺寸](https://cdn.jsdelivr.net/gh/26500-R/logo-studio@main/docs/showcase/noon-delivery.webp)
 
 [交付包](./references/pack.md)按资产编号组织 `svg/` 和 `png/`，仅正方形视框生成 `favicon.ico`。已有定稿可直接提交源文件，跳过选稿。
 
