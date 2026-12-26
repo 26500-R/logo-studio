@@ -1,53 +1,66 @@
 # Logo Studio 3.0.1
 
-用 Codex 为品牌设计 Logo，从几款黑白草图里选方向，定稿后拿到可编辑的 SVG 和多尺寸 PNG。擅长英文定制字标、实验字体和图形标志，也支持中文与双语组合。
+用 Codex 设计标志。先比较几套完整方案，选中一套再改细节，定稿后导出 SVG 和多尺寸 PNG。支持英文定制字标、中文与双语组合。
 
-![NOON 荧光黄字标，两个 O 连成一体，保留两个向右倾斜的字孔](./docs/showcase/noon.webp)
+![NOON 离线选稿画廊截图，四套标志分别采用连体双 O、错层切角、双线回声和波浪斜体，已收藏左上角的 01](./docs/showcase/noon-selection.webp)
 
-**NOON · 定制字标**　为正午开场的电子音乐派对设计。两个 O 共用轮廓，字孔朝同一侧倾斜，像两个人踩着同一拍起舞。
+## NOON · 从四套初稿到定稿
 
-**BEAT / 错拍 · 图形标志**　同一个折角重复三次，错开的切口留出空拍。
+[NOON](./assets/example-brief.json) 是正午开场的独立电子音乐派对。四个字母里，最容易看错的是中间两个 O。怎样让它们像两个人踩着同一拍，又能一眼数出两个？
 
-**先看创意，再决定精修哪一款。** 可以只用 SVG 比较构字方式，也可以像上面的 NOON 一样，用 GPT 生图探索字形。
+### 1. 先看四个方向
 
-## 初选与深化
+[安装后](#安装到-codex)新开一个 Codex 对话，复制这段提示。文中是页面截图，选稿请打开生成的离线 HTML。
 
-新设计默认先给一份可离线打开的 [选稿画廊](references/export.md#离线选稿)。每个编号包含独立图形、定制矢量字标、横版、上下版和主辅色。全局切换原色、纯黑、反白和四档小图标。常规 4–6 个独立方向，数量按简报调整。收藏后点反馈，复制短句给 AI，或下载 selection.json 供原稿核验，第二轮对照原稿与衍生稿，确认后再生成规范和数字应用交付包。
-
-用随附 Node 在项目根目录运行以下示例。ORBIT 是虚构观测站，提供 12 套设计与 07a 深化稿。tests/orbit.mjs 保留 24 个单 SVG 的兼容测试。
-
-```sh
-node tests/orbit-identities.mjs orbit
-node scripts/logo.mjs select orbit/01-orbit.json orbit/02-orbit.json orbit/03-orbit.json orbit/04-orbit.json --title ORBIT --out orbit/index.html
+```text
+用 $logo-studio 为 NOON 设计四套标志。
+这是正午开场的独立电子音乐派对，
+想让白天也有夜场的失重感。
+试试双人同步、影子错位、手章重印和低频下沉。
+保留大写，两个 O 要能分辨。
+避开太阳、唱片和均衡器图标。
+只画 SVG，先给离线画廊，等我选方向。
 ```
 
-## HTML 展示与交付体验（Gallery Monograph）
+每个编号都有图形、专属字标、横版、上下版和主辅色。在[选稿画廊](./references/export.md#离线选稿)里切到同一项，比较去色后的轮廓，或看 16、24、32、48 px 图标。
 
-`board`、`gallery`、`guide`、`pack`、`audit` 与 `compare` 六大离线 HTML 模块采用统一的「美术馆画册（Gallery Monograph）」视觉体系，零外部 CDN 与在线字体，双击 `file://` 即可完整运行并支持 `@media print` 白底 PDF 打印：
+### 2. 只改双 O 的字孔
 
-![提案展墙首屏](./docs/showcase/gallery-board-hero.webp)
+示例选了 **01「同拍」**。两个 O 共用外轮廓，斜字孔呼应左侧图形。点心形收藏，再点「反馈」，把复制的文字发回原对话。
 
-**沉浸式提案展墙（`board` / `gallery` / `guide`）**　标志随画幅比例居中显示。提案页可用缩略图选稿，按 V 总览、C 对比，按左右键或在图上横滑切换。点标志或按 F 进入灯箱，支持浏览器全屏、缩放和 Esc 退出。
+```text
+NOON 保留 01。以 01 为主方向，再生成 1 稿。
+保持两个 N 和双 O 的外轮廓不变，
+把两个斜字孔明显放大。
+```
 
-<p align="center">
-  <img src="./docs/showcase/gallery-board-compare.webp" width="49%" alt="中英文多方案无框并排对比">
-  <img src="./docs/showcase/gallery-pack-spread.webp" width="49%" alt="品牌交付门户暗房跨页与反白变体">
-</p>
+![反白字标对照，左侧 01 字孔较窄，右侧 01a 放大两个斜字孔，保留两端的 N](./docs/showcase/noon-refinement.webp)
 
-**无框并排对比与品牌交付门户（`board` / `pack`）**　进入对比时保留当前方案，可选 2–3 稿。提案页只导出单件原色文件。将选中的编号 SVG 交给 pack，解压后打开 index.html，可按颜色和尺寸下载文件，也可下载全部素材 ZIP。点击色带上的 HEX、RGB 或变量名分别复制。电脑、手机和互联网场景可切换资产与深浅模式，全部离线绘制。
+左边是原稿 **01**，右边是 **01a**。缩小看，右边的两个字孔更容易分辨。换对话继续时，可附上画廊下载的 `selection.json` 和原稿，核对版本。
 
-<p align="center">
-  <img src="./docs/showcase/gallery-audit.webp" width="49%" alt="光学尺度与细节检视报告">
-  <img src="./docs/showcase/gallery-compare.webp" width="49%" alt="轮廓重合度与 RGB 差异热力图对照">
-</p>
+### 3. 确认 01a，再交付
 
-**光学尺度检视与轮廓差异对照（`audit` / `compare`）**　`audit` 在严格 CSP 下提供浅/深/灰底色切换、告警筛选与像素级放大检视；`compare` 提供大字 IoU 重合度指标、三联展墙对照与叠加透明度滑杆。
+```text
+用 01a 定稿，保留原稿。
+给我品牌规范和 NOON.zip。
+检查手机桌面、通知和启动页上的图形。
+导出原色、纯黑、反白 SVG 和透明 PNG，
+PNG 长边用 16、24、32、48、128、512、1024 px。
+```
+
+![01a 的蓝色双斜形用于手机桌面图标、通知、启动页、应用首页和移动网页](./docs/showcase/noon-mobile.webp)
+
+用 `guide` 查看色彩和安全留白。完整解压 `pack` 生成的 `NOON.zip`，打开 `index.html`，可切换资产与颜色，按尺寸下载单件或取走全部素材。
+
+![NOON 01a 交付页截图，横版标志下方可选择图形、字标、上下版和小图标，以及下载颜色与尺寸](./docs/showcase/noon-delivery.webp)
+
+每款资产的编号目录内有 `svg/` 和 `png/`。只有正方形视框会生成 `favicon.ico`。已有定稿也可直接附源文件，跳过初选。详见[交付包说明](./references/pack.md)。
 
 Codex 版新增与改写部分采用 [MIT + NO CLAUDE License（MITNC-1.0）](#来源与许可)，上游原作保留 MIT 许可。
 
 ## 安装到 Codex
 
-复制到 Codex 对话中，安装并试画仓库自带的 [BEAT / 错拍](./assets/example-design.json) 图形标志。
+复制到 Codex 对话中，用仓库自带的[测试文件](./assets/example-design.json)检查安装。
 
 ```text
 请安装 https://github.com/26500-R/logo-studio 到用户级技能目录。
@@ -62,51 +75,15 @@ assets/example-design.json，生成 beat.svg。用 check 检查，再用 png
 
 旧版项目仍使用 `logo-generator/3` 数据格式，已有项目文件无需更名或转换。
 
-## 第一次使用
+## 其他命令
 
-安装后新开一个 Codex 对话。下面的例子取自 [NOON 品牌简报](./assets/example-brief.json)，只用 SVG，不消耗生图额度。换成自己的品牌时，保留准确的大小写，写清使用场景和想避开的元素。
-
-```text
-用 $logo-studio 为正午开场的独立电子音乐派对 NOON 设计英文标志。
-主要用在演出海报上。画 3 款黑白 SVG，分别尝试两个 O 共用轮廓、
-上下错位、像没干的入场手章一样留下重影。四个字母都要读得清。
-避开太阳、唱片和均衡器图标。不要调用生图。
-把三款排在一张按 A、B、C 编号的提案板上，推荐一款，等我选定再精修。
-```
-
-想同时看 GPT 和 SVG 的创意，可以单独使用下面这段提示。
-
-```text
-用 $logo-studio 为正午开场的电子音乐派对 NOON 设计英文标志，避开太阳和唱片图标。
-首轮共 6 款。GPT 只生成一张四格黑白提案板，另画 2 款独立原创 SVG。
-统一编号，等我选定再精修。只调用一次生图，失败也不要重试。
-```
-
-一张四格板可以用一次生图请求探索四个方向。实际用量由账号和工具决定。GPT 生成的文字可能拼错，选稿时请逐字核对。
-
-### 选稿、精修和交付
-
-假设你选中了 B，可以在同一对话中继续。
-
-```text
-选 B。保持两个 N 不变，只调整两个 O 的内孔，做一版略微放大、一版明显放大。
-把原稿和两版修改稿放在一起，按 80 px 宽对比可读性。
-```
-
-确认后再要求交付。已有定稿时，也可以直接附上源文件，跳过提案。
-
-```text
-用我确认的版本定稿，保留原稿。把字形转成独立路径，检查透明背景和小尺寸下的间隙。
-打包为 NOON.zip，包含原色、黑色和反白 SVG，以及长边 32、512、1024 px 的 PNG。
-```
-
-完整解压后，打开 `index.html` 预览和下载。每款标志各有一个编号目录，内含 `svg/` 和 `png/`。只有正方形视框会生成 `favicon.ico`。详见[交付包说明](./references/pack.md)。
+需要单稿放大或并排提案时用 `board`，逐稿下载用 `gallery`。检查小尺寸粘连用 `audit`，比较两版图形的轮廓与色差用 `compare`。详见[命令与导出](./references/export.md)。
 
 ## 运行条件与排查
 
 | 遇到的情况 | 处理方式 |
 | --- | --- |
-| 找不到技能或版本不同 | 检查安装目录是否多套了一层同名文件夹，重新打开 Codex。界面显示 3.0，具体版本以 [SKILL.md](./SKILL.md) 的 `metadata.version` 为准。 |
+| 找不到技能或版本不同 | 检查安装目录是否多套了一层同名文件夹，重新打开 Codex。具体版本以 [SKILL.md](./SKILL.md) 的 `metadata.version` 为准。 |
 | GPT 生图不可用 | 需要当前账号和会话提供内置图像工具。仓库不含模型、密钥或额度，可以只用 SVG。 |
 | SVG 检查或导出失败 | 按[运行环境与导出说明](./references/export.md)定位 Codex 随附的 Node。检查与渲染需要 `sax`、`sharp`，打包用到 `jszip`，部分图形操作用到 `@napi-rs/canvas`。缺少模块时可先保留手绘 SVG。 |
 | 导入已有 SVG | 工具只接受自包含的静态 SVG 子集。保留原稿，另存去除外链、位图、脚本和滤镜等内容的副本。PNG 沿用源稿背景，白底不会自动变透明。 |
