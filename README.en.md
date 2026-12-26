@@ -111,7 +111,7 @@ The [delivery package](./references/pack.md) includes `svg/` and `png/` director
 
 ## Credits and licensing
 
-Logo Studio builds on [logo-generator-skill by op7418 (郭浩)](https://github.com/op7418/logo-generator-skill/tree/bf4e9ac4d4428bda261afcfe981871ceb92d94e6). The two licenses cover different parts of the project.
+Logo Studio builds on [op7418/logo-generator-skill](https://github.com/op7418/logo-generator-skill). The two licenses cover different parts of the project.
 
 - **Codex-specific contributions and modifications** are covered by the [MIT + NO CLAUDE License (MITNC-1.0)](https://github.com/the-shop/mitnc/blob/main/versions/MITNC-1.0/LICENSE), identified as `LicenseRef-MITNC-1.0`. This is a source-available license with restrictions. Section 2 excludes Anthropic, PBC and the other parties and systems defined there. Under Section 2(c), independent third-party licensees may choose their own tools and services for their own non-Anthropic purposes. This grants Anthropic and its affiliates no right to retain, train on, evaluate, distill from, or otherwise use the work.
 - **Original upstream material** remains under the MIT license from op7418 and contributors. That license does not cover the independent contributions in this edition.

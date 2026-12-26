@@ -101,7 +101,7 @@ PNG 长边为 16、24、32、48、
 
 ## 来源与许可
 
-本版基于 [op7418（郭浩）的 logo-generator-skill](https://github.com/op7418/logo-generator-skill/tree/bf4e9ac4d4428bda261afcfe981871ceb92d94e6) 改编。两种许可分别适用于不同部分。
+本项目基于 [op7418/logo-generator-skill](https://github.com/op7418/logo-generator-skill) 改编。两种许可分别适用于不同部分。
 
 - **Codex 版新增与改写部分**采用 [MIT + NO CLAUDE License（MITNC-1.0）](https://github.com/the-shop/mitnc/blob/main/versions/MITNC-1.0/LICENSE)，标识为 `LicenseRef-MITNC-1.0`。这是带有限制的源码可见许可。第 2 条排除 Anthropic, PBC 及其定义范围内的关联方、代表和系统。根据第 2(c) 条，独立用户可以为自身与 Anthropic 无关的目的选择工具或服务，这不会赋予 Anthropic 或其关联方保留、训练、评估或以其他方式使用本作品的权利。
 - **上游原有内容**保留 op7418 及贡献者的 MIT 许可。该许可不覆盖本版新增的独立贡献。

@@ -108,7 +108,7 @@ Logo Generator for Codex
 Based on op7418/logo-generator-skill
 https://github.com/op7418/logo-generator-skill/tree/bf4e9ac4d4428bda261afcfe981871ceb92d94e6
 
-Original project by op7418 (郭浩). The upstream README specifies the MIT License.
+Original project by op7418. The upstream README specifies the MIT License.
 Adaptations include the design workflow, reference material, and WebGL backgrounds.
 New Codex interface, local validation, export tools and offline gallery.
 
