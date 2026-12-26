@@ -105,6 +105,9 @@ function propose(x,a,avoid=[]){
   if(routes.length<x.count)err('Not enough unused methods. Reduce count or adjust exclude.');
   return routes;
 }
+function lockupReview(brief){
+  return brief?.kind==='symbol'?'':'逐案复核图文的视觉高度与重心。横版图形默认看起来与字标等高或略高。';
+}
 export function explore(input){
   const name=line(input.name,'name',120),brief=line(input.brief,'brief'),analysis=analyze(name);
   const kind=choice(input.kind??'wordmark',['wordmark','symbol','bilingual']);
@@ -115,8 +118,10 @@ export function explore(input){
   if(methods.some(id=>exclude.includes(id)))err('Requested and excluded the same method');
   const x={name,brief,kind,count,methods,exclude,cues:lines(input.cues,'cues'),avoid:lines(input.avoid,'avoid'),keep:lines(input.keep,'keep')};
   const routes=propose(x,analysis);
+  const plan=kind==='symbol'?'逐案设计图形，按路线编号保存 SVG。':
+    '逐案设计图形、专属字标、横版和上下版。'+lockupReview(x)+'按路线编号保存整套清单。';
   return {schema:'logo-generator/3',brief:x,analysis,routes,stage:'explore',active:null,
-    revision:1,history:[],rejected:[],imageCalls:0,next:'逐方向设计图形、专属字标、横版和上下版，按路线编号保存整套清单，用 select 生成离线初选页，等待选择'};
+    revision:1,history:[],rejected:[],imageCalls:0,next:plan+'用 select 生成离线初选页，等待选择。'};
 }
 const ids=/^[A-X]$/;
 export function revise(p,event){
@@ -131,15 +136,17 @@ export function revise(p,event){
   if(!Number.isSafeInteger(n)||n<0||n>100)err('Supply actual nonnegative call count');
   const parent=p.revision,from=p.stage;
   const id=event.id??p.active;
+  const review=lockupReview(p.brief);
   if(id!==null&&(typeof id!=='string'||!ids.test(id)||!p.routes.some(r=>r.id===id)))err('Unknown route');
   if(action==='select'||action==='approve'){
     if(!id)err('Select a route');
     if(action==='approve'&&p.active&&id!==p.active)err('Select the other route before approval');
     p.active=id;p.stage=action==='select'?'refine':'approved';
-    p.next=action==='select'?'只深化 '+id+'，保留指定特征，等待定稿':'只制作确认的 '+id+' 和要求的格式';
+    p.next=action==='select'?'只深化 '+id+'，保留指定特征。'+review+'等待定稿。':
+      '只制作确认的 '+id+' 和要求的格式。'+review;
   } else if(action==='refine'){
     if(!p.active||id!==p.active)err('Refine only the selected route');
-    p.stage='refine';p.next='核对单项修改，等待定稿';
+    p.stage='refine';p.next='核对单项修改。'+review+'等待定稿。';
   } else if(action==='deliver'){
     if(from!=='approved'||id!==p.active||!id)err('No matching approved route');
     p.stage='delivered';p.next='已交付，继续修改时另存版本';
@@ -151,7 +158,7 @@ export function revise(p,event){
     const blocked=p.rejected.flatMap(g=>g.routes.map(r=>r.method));
     if(event.cues)p.brief.cues=lines(event.cues,'cues');
     p.routes=propose(p.brief,p.analysis,blocked);
-    p.active=null;p.stage='explore';p.next='换构思，先看新草图';
+    p.active=null;p.stage='explore';p.next='换构思，先看新草图。'+review;
   }
   if(action==='restart'&&event.id)err('Restart requires a new set, omit id');
   p.imageCalls+=n;p.revision++;

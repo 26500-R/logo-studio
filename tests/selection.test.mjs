@@ -32,3 +32,19 @@ test('project retains default six routes and accepts a requested 24',()=>{
   assert.equal(project.routes.length,24);
   assert.equal(revise(project,{action:'select',id:'X',note:'24'}).active,'X');
 });
+
+test('optical review follows design stages without adding lettering to symbol briefs',()=>{
+  for(const kind of ['wordmark','bilingual','symbol']){
+    const project=explore({name:'NOON',brief:'midday event',kind,count:2});
+    const check=()=>assert.equal(project.next.includes('视觉高度'),kind!=='symbol');
+    check();
+    if(kind==='symbol')assert.doesNotMatch(project.next,/字标|横版|上下版/);
+    for(const action of ['restart','select','refine','approve']){
+      revise(project,{action,note:action,id:action==='select'?'B':undefined});
+      check();
+    }
+    revise(project,{action:'deliver',note:'done'});
+    assert.equal(project.stage,'delivered');
+    assert.doesNotMatch(project.next,/视觉高度/);
+  }
+});
