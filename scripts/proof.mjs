@@ -1209,7 +1209,7 @@ ${body}
 </body>
 </html>
 <!--
-${readFileSync(new URL('../LICENSE.txt', import.meta.url), 'utf8')}
+${readFileSync(new URL('../LICENSE', import.meta.url), 'utf8')}
 -->
 `;
 }
