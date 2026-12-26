@@ -12,7 +12,7 @@ export function digitalScenes(title, entries) {
       <rect x="40" y="2" width="16" height="10" rx="2" stroke="currentColor" fill="none"/>
       <path d="M42 4H53V10H42ZM57 5H59V9H57Z"/>
     </svg></div>`;
-  const systems = (group, names) => `<div class="systems" role="group" aria-label="${group}"${group==='手机系统'?' hidden':''}>
+  const systems = (group, names, hidden = false) => `<div class="systems" role="group" data-i18n-attrs="aria-label" aria-label="${group}"${hidden?' hidden':''}>
     ${names.map((name,i)=>`<button type="button" data-system="${name}" aria-pressed="${i===0}">${name}</button>`).join('')}
   </div>`;
   const chart = `<svg class="trend" viewBox="0 0 440 140" preserveAspectRatio="none" aria-hidden="true">
@@ -20,70 +20,70 @@ export function digitalScenes(title, entries) {
     <path d="M0 111Q25 116 49 96T99 95T150 80T215 71T277 52T336 44T399 30T440 12V140H0Z" fill="currentColor" opacity=".08"/>
     <path d="M0 111Q25 116 49 96T99 95T150 80T215 71T277 52T336 44T399 30T440 12" fill="none" stroke="currentColor" stroke-width="3"/>
   </svg>`;
-  const overview = `<div class="insights"><div class="row"><b>访问概览</b><small>近 7 天 ⌄</small></div>
+  const overview = `<div class="insights"><div class="row"><b data-i18n>访问概览</b><small><span data-i18n>近 7 天</span> ⌄</small></div>
     <div class="figure">12,840 <small>↗ 18.6%</small></div>${chart}
-    <div class="row"><small>周一</small><small>周三</small><small>周五</small><small>周日</small></div></div>`;
-  const nav = `<div class="row site-head">${mark(100,30)}<span>工作台　 项目　 团队</span><b>•••</b></div>`;
-  const appBar = `<div class="row">${mark(96,32)}<span>搜索　☰</span></div>`;
+    <div class="row"><small data-i18n>周一</small><small data-i18n>周三</small><small data-i18n>周五</small><small data-i18n>周日</small></div></div>`;
+  const nav = `<div class="row site-head">${mark(100,30)}<span class="site-links"><span data-i18n>工作台</span><span data-i18n>项目</span><span data-i18n>团队</span></span><b>•••</b></div>`;
+  const appBar = `<div class="row">${mark(96,32)}<span><span data-i18n>搜索</span>　☰</span></div>`;
   const icons = `<span class="utility">✳</span>${icon(40)}<span class="utility">✉</span><span class="utility">◷</span>`;
-  const platform = (key, label) => `<button type="button" data-scene="${key}" aria-controls="scene-${key}" aria-pressed="${key==='desktop'}">${label}</button>`;
+  const platform = (key, label) => `<button type="button" data-i18n data-scene="${key}" aria-controls="scene-${key}" aria-pressed="${key==='desktop'}">${label}</button>`;
   return `<div class="digital" id="digital" data-theme="light">
     <div class="scene-controls">
-      <div role="group" aria-label="使用场景">${platform('desktop','电脑')}${platform('mobile','手机')}${platform('social','互联网')}</div>
-      <div role="group" aria-label="界面外观"><button type="button" data-theme-choice="light" aria-pressed="true">浅色</button><button type="button" data-theme-choice="dark" aria-pressed="false">深色</button></div>
+      <div class="scene-picker" role="group" data-i18n-attrs="aria-label" aria-label="使用场景">${platform('desktop','电脑')}${platform('mobile','手机')}${platform('social','互联网')}</div>
+      <div class="theme-picker" role="group" data-i18n-attrs="aria-label" aria-label="界面外观"><button type="button" data-theme-choice="light" aria-pressed="true" data-i18n>浅色</button><button type="button" data-theme-choice="dark" aria-pressed="false" data-i18n>深色</button></div>
       ${systems("电脑系统",["macOS","Windows"])}
-      ${systems("手机系统",["iOS","Android"])}
-      <select id="sceneAsset" aria-label="预览资产">${entries.map((e,i)=>`<option value="${i}">${esc(e.label)}</option>`).join('')}</select>
+      ${systems("手机系统",["iOS","Android"],true)}
+      <select id="sceneAsset" data-i18n-attrs="aria-label" aria-label="预览资产">${entries.map((e,i)=>`<option value="${i}">${esc(e.label)}</option>`).join('')}</select>
     </div>
-    <div class="scene desktop" id="scene-desktop" data-os="macOS" role="region" aria-label="电脑">
+    <div class="scene desktop" id="scene-desktop" data-os="macOS" role="region" data-i18n-attrs="aria-label" aria-label="电脑">
       <div class="window">
-        <div class="chrome" role="group" aria-label="浏览器标签"><span class="mac-dots" data-platform="macOS"></span><div>${mark(16)}${brand}　×</div>＋<span class="win-controls" data-platform="Windows" hidden>−　□　×</span></div>
+        <div class="chrome" role="group" data-i18n-attrs="aria-label" aria-label="浏览器标签"><span class="mac-dots" data-platform="macOS"></span><div>${mark(16)}${brand}　×</div>＋<span class="win-controls" data-platform="Windows" hidden>−　□　×</span></div>
         ${nav}
         <div class="workspace">
-          <div class="rail">${mark(76,28)}<b>◫　概览</b><span>▱　文件</span><span>◷　动态</span><span>⚙　设置</span></div>
+          <div class="rail">${mark(76,28)}<b>◫ <span data-i18n>概览</span></b><span>▱ <span data-i18n>文件</span></span><span>◷ <span data-i18n>动态</span></span><span>⚙ <span data-i18n>设置</span></span></div>
           ${overview}
         </div>
       </div>
       <div class="desktop-side">
-        <div class="shortcut" role="group" aria-label="桌面图标">${icon(54)}${brand}</div>
-        <div class="sign-in">${mark(126,44)}<b>登录工作区</b><span>邮箱地址</span><strong>继续</strong></div>
+        <div class="shortcut" role="group" data-i18n-attrs="aria-label" aria-label="桌面图标">${icon(54)}${brand}</div>
+        <div class="sign-in">${mark(126,44)}<b data-i18n>登录工作区</b><span data-i18n>邮箱地址</span><strong data-i18n>继续</strong></div>
       </div>
       <div class="dock" data-platform="macOS" role="group" aria-label="Dock">${icons}</div>
-      <div class="taskbar" data-platform="Windows" hidden role="group" aria-label="任务栏"><span>⊞　搜索</span><div>${mark(24)} ${brand}</div><span>⌃　09:41</span></div>
+      <div class="taskbar" data-platform="Windows" hidden role="group" data-i18n-attrs="aria-label" aria-label="任务栏"><span>⊞　<span data-i18n>搜索</span></span><div>${mark(24)} ${brand}</div><span>⌃　09:41</span></div>
     </div>
-    <div class="scene phones" id="scene-mobile" data-os="iOS" role="region" aria-label="手机" hidden>
+    <div class="scene phones" id="scene-mobile" data-os="iOS" role="region" data-i18n-attrs="aria-label" aria-label="手机" hidden>
       <div class="phone-stack">
         <div class="home">${status}<div class="row launcher"><div>${icon(68)}${brand}</div></div>
-          <div class="notice" role="group" aria-label="通知">${icon(36)}<div>${brand}<div>本周数据已更新</div></div><small>现在</small></div>
+          <div class="notice" role="group" data-i18n-attrs="aria-label" aria-label="通知">${icon(36)}<div>${brand}<div data-i18n>本周数据已更新</div></div><small data-i18n>现在</small></div>
         </div>
-        <div class="launch" role="group" aria-label="启动页">${mark(155,76)}<i></i></div>
+        <div class="launch" role="group" data-i18n-attrs="aria-label" aria-label="启动页">${mark(155,76)}<i></i></div>
       </div>
-      <div class="phone">${status}${appBar}<h3>今天</h3>${overview}
-        <div class="row activity"><b>最近项目</b><small>全部 ›</small></div>
-        <div class="row"><span>春季发布</span><small>刚刚更新</small></div>
-        <div class="row"><span>视觉规范</span><small>昨天</small></div>
-        <div class="row bottom-nav"><b>首页</b>项目<span>我的</span></div></div>
+      <div class="phone">${status}${appBar}<h3 data-i18n>今天</h3>${overview}
+        <div class="row activity"><b data-i18n>最近项目</b><small><span data-i18n>全部</span> ›</small></div>
+        <div class="row"><span data-i18n>春季发布</span><small data-i18n>刚刚更新</small></div>
+        <div class="row"><span data-i18n>视觉规范</span><small data-i18n>昨天</small></div>
+        <div class="row bottom-nav"><b data-i18n>首页</b><span data-i18n>项目</span><span data-i18n>我的</span></div></div>
       <div class="phone web">${status}<div class="address">‹　 ${mark(16)} ${brand}　↻</div>${appBar}
-        <div class="feature">${mark(148,66)}</div><h3>团队动态</h3><b>春季版本上线</b><p>工作台新增访问趋势和项目动态。</p><strong>查看更新　↗</strong>
+        <div class="feature">${mark(148,66)}</div><h3 data-i18n>团队动态</h3><b data-i18n>春季版本上线</b><p data-i18n>工作台新增访问趋势和项目动态。</p><strong><span data-i18n>查看更新</span>　↗</strong>
       </div>
     </div>
-    <div class="scene network" id="scene-social" role="region" aria-label="互联网" hidden>
+    <div class="scene network" id="scene-social" role="region" data-i18n-attrs="aria-label" aria-label="互联网" hidden>
       <div class="profile"><div class="feature">${mark(238,94)}</div>
-        <div class="identity"><div class="row">${icon(80,true)}<b class="pill">关注</b></div><h3>${brand}</h3>
-        <div class="row"><b>动态</b>作品<span>关于</span></div><hr>
-        <div class="post">${icon(34,true)}${brand}<small>今天 09:41</small></div>
-        <p>分享最新的团队工作台。</p>
-        <div class="share"><div class="feature">${mark(96,50)}</div><div>${brand}<br>工作台更新日志</div></div></div>
+        <div class="identity"><div class="row">${icon(80,true)}<b class="pill" data-i18n>关注</b></div><h3>${brand}</h3>
+        <div class="row"><b data-i18n>动态</b><span data-i18n>作品</span><span data-i18n>关于</span></div><hr>
+        <div class="post">${icon(34,true)}${brand}<small><span data-i18n>今天</span> 09:41</small></div>
+        <p data-i18n>分享最新的团队工作台。</p>
+        <div class="share"><div class="feature">${mark(96,50)}</div><div>${brand}<br><span data-i18n>工作台更新日志</span></div></div></div>
       </div>
       <div class="discovery">
-        <h3>应用商店</h3><div class="post">${icon(68)}<div>${brand}<br><small>效率工具</small></div><b class="pill">获取</b></div>
+        <h3 data-i18n>应用商店</h3><div class="post">${icon(68)}<div>${brand}<br><small data-i18n>效率工具</small></div><b class="pill" data-i18n>获取</b></div>
         <hr><div class="search">⌕　${brand}</div>
-        <div class="post">${mark(18)}${brand}</div><h3>${brand} · 团队工作台</h3>
-        <p>浏览团队项目、访问趋势和最近更新。</p>
-        <div class="row"><span>登录</span><span>产品更新</span><span>帮助中心</span></div>
+        <div class="post">${mark(18)}${brand}</div><h3>${brand} · <span data-i18n>团队工作台</span></h3>
+        <p data-i18n>浏览团队项目、访问趋势和最近更新。</p>
+        <div class="row"><span data-i18n>登录</span><span data-i18n>产品更新</span><span data-i18n>帮助中心</span></div>
       </div>
     </div>
-    <div class="clearspace-diagram"><span>安全留白　¼ 短边</span><div class="clearspace-box"><img alt=""></div>
+    <div class="clearspace-diagram"><span data-i18n>安全留白　¼ 短边</span><div class="clearspace-box"><img alt=""></div>
       <div class="optical-scale-row">${[48,32,24,16].map(s=>`<div class="optical-sample">${mark(s)}<span>${s} px</span></div>`).join('')}</div>
     </div>
   </div>`;
@@ -107,7 +107,7 @@ export const DIGITAL_CSS = `
 .scene small,.rail,.chrome,.scene p{color:var(--dim);font-size:13px}
 .scene h3{font-size:23px;letter-spacing:-.04em;margin:16px 0}
 .scene hr{border:0;border-top:1px solid var(--line);margin:20px 0}
-.brand-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:16ch;display:inline-block;vertical-align:middle}
+.brand-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:min(16ch,100%);display:inline-block;vertical-align:middle}
 .app-tile,.utility{display:grid;place-items:center;flex:none;width:var(--size);height:var(--size);border-radius:24%;background:var(--surface);box-shadow:0 1px 4px #1112,inset 0 0 0 1px var(--line)}
 .app-tile.round{border-radius:50%}
 .utility{--size:40px;background:#4772dd;color:white;font-size:23px}
@@ -116,8 +116,9 @@ export const DIGITAL_CSS = `
 .desktop{grid-template-columns:minmax(0,2.5fr) minmax(238px,1fr);padding-bottom:0;align-items:center;row-gap:24px}
 .window,.sign-in,.phone,.profile,.discovery,.launch,.home{background-color:var(--surface);border-radius:16px;overflow:hidden;box-shadow:0 18px 44px -14px #11132b38,0 1px 3px #1111}
 .chrome{background:var(--sub);padding:10px 16px 0;font-size:12px}
-.chrome div{padding:8px 16px;background:var(--surface);border-radius:9px 9px 0 0}
+.chrome div{white-space:nowrap;overflow:hidden;padding:8px 16px;background:var(--surface);border-radius:9px 9px 0 0}
 .site-head{padding:16px 24px;border-bottom:1px solid var(--line)}
+.site-links{display:flex;gap:1.5em;align-items:center}
 .workspace{display:grid;grid-template-columns:22% 1fr}
 .rail{padding:22px 12px;display:grid;gap:12px;align-content:start;background:var(--sub)}
 .rail>*{padding:7px}.rail b{background:var(--surface);color:var(--accent);border-radius:7px}
@@ -134,6 +135,7 @@ export const DIGITAL_CSS = `
 .sign-in strong,.pill{background:var(--fg);color:var(--surface)}
 .dock,.taskbar{grid-column:1/-1;background:color-mix(in srgb,var(--surface) 82%,transparent)}
 .dock{padding:9px;justify-self:center;border-radius:18px}
+.taskbar>span{flex:none;white-space:nowrap}
 .taskbar{padding:10px 18px;margin-inline:calc(-1 * clamp(26px,4vw,64px));font-size:12px}
 .phones{grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;background:var(--sky)}
 .phone-stack{display:grid;gap:20px}
@@ -142,6 +144,7 @@ export const DIGITAL_CSS = `
 
 .notice,.address,.search{border-radius:14px;background:var(--sub);padding:12px;margin:18px 0;font-size:13px}
 .notice small,.post small:last-child,.post>.pill{margin-left:auto}
+.notice small,.address{white-space:nowrap}.notice small{flex:none}
 .launch{display:grid;place-items:center;position:relative;min-height:180px}
 .launch i{position:absolute;bottom:14px;background:var(--fg);width:32%;height:4px;border-radius:4px}
 .phone .insights{background:var(--sub);padding:15px;border-radius:12px}
@@ -162,6 +165,10 @@ export const DIGITAL_CSS = `
 .discovery hr{margin:36px 0}
 .discovery .post{margin-block:24px}
 .digital .clearspace-diagram{margin-top:40px}
+@media(min-width:721px) and (max-width:880px){.network{grid-template-columns:1fr}.discovery .row{justify-content:flex-start;gap:24px}}
+.darkroom-plate-head{flex-wrap:wrap;gap:10px;overflow-wrap:anywhere}
+.darkroom-plate-head>div{flex-wrap:wrap}
+.delivery-row,.delivery-actions,.spec-item strong{min-width:0;overflow-wrap:anywhere}
 @media(max-width:1000px){
  .scene{padding:22px;gap:20px}.desktop{grid-template-columns:1fr;padding-bottom:0}
  .desktop-side{grid-template-columns:1fr 2fr;align-items:center}.shortcut{justify-self:center}
@@ -172,7 +179,9 @@ export const DIGITAL_CSS = `
  .scene{grid-template-columns:100%;padding:14px;gap:16px;font-size:13px}
  .desktop{padding-bottom:0}.taskbar{margin-inline:-14px;padding:10px}
  .site-head{padding:14px;gap:6px!important}.site-head img{max-width:26%}
+ .site-links{gap:8px;font-size:11px}
  .workspace{grid-template-columns:26% 1fr}.rail{padding:14px 4px;gap:8px}.rail>*{font-size:11px;padding:5px}
+ .rail>*{display:grid;gap:2px}
  .insights{padding:14px}.figure{font-size:24px}.trend{height:90px}
  .desktop-side{grid-template-columns:1fr 2.3fr}.sign-in{padding:18px;gap:8px}
  .home,.phone,.identity,.discovery{padding:18px}.identity{padding-top:0}.phone-stack{gap:16px}
@@ -183,7 +192,7 @@ export const DIGITAL_CSS = `
 .scene-controls .systems button{min-height:31px;padding:0 13px;border:0;border-radius:7px;font-size:13px}
 .systems button[aria-pressed=true]{background:var(--white);box-shadow:0 1px 4px #19162b18}
 .mac-dots{width:10px;height:10px;border-radius:50%;background:#fa635b;box-shadow:15px 0 #f7bd41,30px 0 #39c74e;margin-right:30px}
-.win-controls{margin-left:auto;color:var(--fg);white-space:nowrap}
+.win-controls{flex:none;margin-left:auto;color:var(--fg);white-space:nowrap}
 .desktop[data-os=macOS]{padding-bottom:14px}
 .desktop[data-os=Windows]{background:radial-gradient(ellipse 85% 125% at 35% -20%,transparent 58%,#4683e650 58.5%,transparent 80%),radial-gradient(ellipse 70% 105% at 99% 120%,#467bf477 32%,transparent 32.2%),var(--sky)}
 .desktop[data-os=Windows] .window{border-radius:9px}
@@ -201,12 +210,29 @@ export const DIGITAL_CSS = `
  .scene-controls .systems button{padding:0 9px}
  .scene-controls select{width:auto;max-width:50%;border:0;margin-left:auto}
  .scene-controls{padding-bottom:8px;gap:6px 14px}
- .scene-controls [aria-label="使用场景"]{flex:1 0 60%}
- .scene-controls [aria-label="界面外观"]{margin-left:auto}
- .scene-controls [aria-label="界面外观"] button{min-width:32px}
+ .scene-controls .scene-picker{flex:1 0 auto}
+ .scene-controls .theme-picker{margin-left:auto}
+ .scene-controls .theme-picker button{min-width:32px}
+ .scene-controls [role=group]:not(.systems){gap:10px}
+ .scene-controls button{font-size:13px}
  .win-controls{font-size:10px}
  .chrome{padding-inline:10px;gap:6px}
  .chrome div{padding-inline:8px}
+}
+@media(max-width:380px){
+ .scene-controls [role=group]:not(.systems){gap:7px}
+ .scene-controls button{font-size:12px}
+ .site-links{gap:6px;font-size:10px}
+ .insights{padding:10px}.rail>*{padding-inline:2px}
+ .digital .row{gap:6px}
+ .taskbar,.notice,.post{gap:6px}.identity,.discovery,.home,.phone{padding-inline:12px}
+ .scene .pill{padding-inline:12px}
+ .sign-in{padding:12px}
+ .desktop-side{gap:12px}
+ .scene-controls .systems button{padding-inline:6px}
+ .scene-controls{column-gap:8px}
+ .scene-controls select{max-width:calc(100% - 150px)}
+ .discovery .row{font-size:12px}
 }
 `;
 export const DIGITAL_CLIENT = `

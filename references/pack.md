@@ -3,9 +3,11 @@
 用于已选定方案，或明确要求批量导出多款标志的任务。只需矢量稿或单一尺寸时，直接交付 SVG 或使用 `png` 命令。定位 [Codex 自带的 Node](export.md)，由它加载随附的 `sax`、`sharp` 和 `jszip`。无需联网。
 
 ```sh
-node "<skill>/scripts/logo.mjs" pack symbol.svg horizontal.svg --title "栖潮 Tidefold" --out delivery.zip
-node "<skill>/scripts/logo.mjs" pack symbol.svg --sizes 16,32,512 --out app-icons.zip
+node "<skill>/scripts/logo.mjs" pack symbol.svg horizontal.svg --title "栖潮 Tidefold" --lang zh --out delivery.zip
+node "<skill>/scripts/logo.mjs" pack symbol.svg --lang en --sizes 16,32,512 --out app-icons.zip
 ```
+
+按[界面语言](export.md#界面语言)设置交付页和清单说明。切换页面语言会更新数字样机及下载控件，已打包的文件保持原样。
 
 按输入顺序为每份源稿建立独立编号目录。先完整解压，再打开根目录的 `index.html` 查看标志、颜色、尺寸和下载链接。保留目录结构，方便设计和开发共用。
 

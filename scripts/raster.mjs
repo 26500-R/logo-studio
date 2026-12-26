@@ -2,6 +2,9 @@
 import {readFileSync,statSync} from 'node:fs';
 import {basename,extname} from 'node:path';
 import {dependency,parseLogo,parseSvgBytes} from './svg.mjs';
+import {localize} from './i18n.mjs';
+import studio from './locales/studio.mjs';
+import compareMessages from './locales/compare.mjs';
 import {STUDIO_CSS, renderTopbar, esc} from './studio-ui.mjs';
 
 const maxSide=1536;
@@ -257,7 +260,7 @@ function colorRegions(a,b) {
 function rgbChange(a,b,i) {
   return (Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]))/3;
 }
-export async function compare(file1,file2,{format='html'}={}) {
+export async function compare(file1,file2,{format='html',lang='auto'}={}) {
   if(!['html','json'].includes(format)) throw Error('Compare supports html or json');
   const sources=await Promise.all([inspect(file1),inspect(file2)]);
   const rasters=sources.filter(s=>!s.mark);
@@ -310,11 +313,11 @@ export async function compare(file1,file2,{format='html'}={}) {
     .cmp-section { padding-block: clamp(36px, 5vw, 64px); border-bottom: 1px solid var(--hairline); }
     .cmp-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
     .cmp-head h2 { margin: 0; font-family: var(--font-display); font-size: clamp(20px, 2vw, 26px); font-weight: 500; letter-spacing: -0.02em; }
-    .bg-switch { display: flex; gap: 14px; font-size: 13px; }
+    .bg-switch { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; }
     .bg-btn { color: var(--muted); padding-bottom: 2px; border-bottom: 1px solid transparent; }
     .bg-btn.is-active { color: var(--ink); font-weight: 500; border-bottom-color: var(--ink); }
     .triptych { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2.5vw, 36px); }
-    .tri-plate { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+    .tri-plate { min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 10px; margin: 0; }
     .tri-stage { aspect-ratio: 1; display: grid; place-items: center; padding: clamp(16px, 2.5vw, 32px); border: 1px solid var(--hairline); background: var(--white); transition: background 200ms var(--ease); }
     .tri-stage[data-bg="dark"] { background: var(--darkroom); border-color: var(--darkroom-hairline); }
     .tri-stage[data-bg="gray"] { background: var(--neutral-stage); }
@@ -336,6 +339,13 @@ export async function compare(file1,file2,{format='html'}={}) {
     .cmp-table th { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
     .swatch-cell { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); }
     @media (max-width: 860px) { .triptych, .overlay-wrap { grid-template-columns: 1fr; } .cmp-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 480px) {
+      .cmp-table th,.cmp-table td { padding: 8px 2px; font-size: 11px; letter-spacing: 0; text-transform: none; }
+      .swatch-cell { gap: 4px; }
+      .slider-row { gap: 8px; }
+      .slider-row input { min-width: 0; }
+      .overlay-wrap { grid-template-columns: minmax(0,1fr); }
+    }
     @media print { .bg-switch, .slider-row, .no-print { display: none !important; } }
   `;
 
@@ -348,17 +358,17 @@ export async function compare(file1,file2,{format='html'}={}) {
     </tr>
   `).join('');
 
-  return `<!doctype html>
+  return localize(`<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>轮廓与色差对照</title>
+<title data-i18n>轮廓与色差对照</title>
 <style>${STUDIO_CSS}\n${extraCss}</style>
 </head>
 <body>
 ${renderTopbar({
-  brand: '图像差异',
+  brand: '图像差异', translateBrand:true,
   links: [
     {href: '#triptych', label: '对比'},
     {href: '#overlay', label: '叠加'},
@@ -369,53 +379,53 @@ ${renderTopbar({
 <main id="top" class="wrap">
   <section class="cmp-hero">
     <div class="kicker">${w} × ${h} px</div>
-    <h1 class="cmp-iou">${report.iouPct}% 轮廓重合</h1>
+    <h1 class="cmp-iou">${report.iouPct}% <span data-i18n>轮廓重合</span></h1>
     <div class="cmp-metrics">
-      <div class="cmp-metric"><span>封闭孔洞变化</span><strong>${report.reference.holes} → ${report.candidate.holes}</strong></div>
-      <div class="cmp-metric"><span>重合区平均 RGB 差</span><strong>${report.meanRgbChange ?? '无重合区'}</strong></div>
-      <div class="cmp-metric"><span>显著变色像素</span><strong>${changed} px</strong></div>
-      <div class="cmp-metric"><span>缺失 / 新增像素</span><strong>${missing} / ${extra} px</strong></div>
+      <div class="cmp-metric"><span data-i18n>封闭孔洞变化</span><strong>${report.reference.holes} → ${report.candidate.holes}</strong></div>
+      <div class="cmp-metric"><span data-i18n>重合区平均 RGB 差</span><strong data-i18n>${report.meanRgbChange ?? '无重合区'}</strong></div>
+      <div class="cmp-metric"><span data-i18n>显著变色像素</span><strong>${changed} px</strong></div>
+      <div class="cmp-metric"><span data-i18n>缺失 / 新增像素</span><strong>${missing} / ${extra} px</strong></div>
     </div>
   </section>
 
   <section class="cmp-section" id="triptych">
     <div class="cmp-head">
-      <div><h2>图像对比</h2></div>
+      <div><h2 data-i18n>图像对比</h2></div>
       <div class="bg-switch no-print" id="bgSwitch">
-        <button type="button" class="bg-btn is-active" aria-pressed="true" data-bg="white">纯白</button>
-        <button type="button" class="bg-btn" aria-pressed="false" data-bg="dark">深色</button>
-        <button type="button" class="bg-btn" aria-pressed="false" data-bg="gray">灰色</button>
-        <button type="button" class="text-action" id="btnCmpPrint" style="margin-left:8px;">打印 / PDF</button>
+        <button type="button" class="bg-btn is-active" aria-pressed="true" data-bg="white" data-i18n>纯白</button>
+        <button type="button" class="bg-btn" aria-pressed="false" data-bg="dark" data-i18n>深色</button>
+        <button type="button" class="bg-btn" aria-pressed="false" data-bg="gray" data-i18n>灰色</button>
+        <button type="button" class="text-action" id="btnCmpPrint" style="margin-left:8px;" data-i18n>打印 / PDF</button>
       </div>
     </div>
     <div class="triptych">
       ${panels.map(([label, url, sub]) => `
         <figure class="tri-plate">
-          <div class="tri-stage" data-bg="white"><img src="${url}" alt="${esc(label)}"></div>
-          <figcaption class="tri-cap"><strong>${esc(label)}</strong><span class="mono">${esc(sub)}</span></figcaption>
+          <div class="tri-stage" data-bg="white"><img src="${url}" data-i18n-attrs="alt" alt="${esc(label)}"></div>
+          <figcaption class="tri-cap"><strong data-i18n>${esc(label)}</strong><span class="mono"${url===report.heatmap?' data-i18n':''}>${esc(sub)}</span></figcaption>
         </figure>
       `).join('')}
     </div>
     <div class="legend-row" style="margin-top:20px;">
-      <span class="legend-item"><i class="legend-dot" style="background:#ff4164"></i>缺失 ${missing} px</span>
-      <span class="legend-item"><i class="legend-dot" style="background:#03cdef"></i>新增 ${extra} px</span>
-      <span class="legend-item"><i class="legend-dot" style="background:#ffc934"></i>越黄表示重合区色差越大</span>
+      <span class="legend-item"><i class="legend-dot" style="background:#ff4164"></i><span data-i18n>缺失</span> ${missing} px</span>
+      <span class="legend-item"><i class="legend-dot" style="background:#03cdef"></i><span data-i18n>新增</span> ${extra} px</span>
+      <span class="legend-item" data-i18n><i class="legend-dot" style="background:#ffc934"></i>越黄表示重合区色差越大</span>
     </div>
   </section>
 
   <section class="cmp-section" id="overlay">
     <div class="overlay-wrap">
       <div class="overlay-stage" id="overlayStage" data-bg="white">
-        <img src="${refPng}" alt="参考原图">
-        <img id="overlayCand" src="${candPng}" alt="候选稿" style="opacity:0.5;">
+        <img src="${refPng}" data-i18n-attrs="alt" alt="参考原图">
+        <img id="overlayCand" src="${candPng}" data-i18n-attrs="alt" alt="候选稿" style="opacity:0.5;">
       </div>
       <div>
 
-        <h2 style="margin:0 0 12px;font-family:var(--font-display);font-size:24px;font-weight:500;">叠加透明度</h2>
+        <h2 style="margin:0 0 12px;font-family:var(--font-display);font-size:24px;font-weight:500;" data-i18n>叠加透明度</h2>
 
         <div class="slider-row no-print">
-          <span class="mono" style="font-size:12px;color:var(--muted);">原图 0%</span>
-          <input type="range" id="opacitySlider" min="0" max="100" value="50" aria-label="候选稿叠加透明度">
+          <span class="mono" style="font-size:12px;color:var(--muted);" data-i18n>原图 0%</span>
+          <input type="range" id="opacitySlider" min="0" max="100" value="50" data-i18n-attrs="aria-label" aria-label="候选稿叠加透明度">
           <span class="mono" id="opacityVal" style="font-size:12px;min-width:42px;text-align:right;">50%</span>
         </div>
       </div>
@@ -424,13 +434,13 @@ ${renderTopbar({
 
   <section class="cmp-section" id="stats" style="border-bottom:0;">
 
-    <h2 style="margin:0 0 18px;font-family:var(--font-display);font-size:22px;font-weight:500;">颜色差异</h2>
+    <h2 style="margin:0 0 18px;font-family:var(--font-display);font-size:22px;font-weight:500;" data-i18n>颜色差异</h2>
     ${report.regions.length ? `
       <table class="cmp-table">
-        <thead><tr><th>原图主色</th><th>原图像素</th><th>缺失像素</th><th>显著变色</th></tr></thead>
+        <thead><tr><th data-i18n>原图主色</th><th data-i18n>原图像素</th><th data-i18n>缺失像素</th><th data-i18n>显著变色</th></tr></thead>
         <tbody>${regionRows}</tbody>
-      </table>` : '<p style="color:var(--muted);">无可统计的重合色彩区域。</p>'}
-    <details><summary>计算方法</summary>按长边等比缩放，居中补透明边。透明度 ≥ 128 计入轮廓，平均 RGB 通道差 ≥ 16 计为显著变色。</details>
+      </table>` : '<p style="color:var(--muted);" data-i18n>无可统计的重合色彩区域。</p>'}
+    <details data-i18n><summary data-i18n>计算方法</summary>按长边等比缩放，居中补透明边。透明度 ≥ 128 计入轮廓，平均 RGB 通道差 ≥ 16 计为显著变色。</details>
   </section>
 </main>
 <script>
@@ -456,6 +466,6 @@ ${renderTopbar({
 })();
 </script>
 </body>
-</html>\n`;
+</html>\n`, {lang,messages:{...studio,...compareMessages}});
 }
 

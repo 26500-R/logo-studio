@@ -1,6 +1,8 @@
 import {readFileSync} from 'node:fs';
 import {dependency} from './svg.mjs';
-import {audit} from './audit.mjs';
+import {audit, translatedFinding} from './audit.mjs';
+import {localize, translator} from './i18n.mjs';
+import messages from './locales/studio.mjs';
 import {
   esc, proposalId, artworkLabels, STUDIO_CSS, STUDIO_CLIENT_JS,
   renderTopbar, renderToolboxDrawer, renderLightbox
@@ -80,7 +82,8 @@ async function sheet(marks, baked, mono) {
   return sharp({create: {width: cols * w, height: rows * h, channels: 3, background: marks.length % cols ? '#F5F3EE' : '#989793'}}).composite(jobs).png().toBuffer();
 }
 
-async function pdf(marks, art, title) {
+async function pdf(marks, art, title, lang) {
+  const t = translator(lang, messages);
   const {PDFDocument, loadImage} = dependency('@napi-rs/canvas'), doc = new PDFDocument();
   for (const [i, m] of marks.entries()) {
     const a = art[i], c = doc.beginPage(900, 650);
@@ -90,7 +93,7 @@ async function pdf(marks, art, title) {
       c.fillText(String(s), x, y, 800);
     };
     c.fillStyle = '#F5F3EE'; c.fillRect(0, 0, 900, 650);
-    text('IDENTITY    /    ' + id(i) + '    /    ' + m.name, 42, 48, 15);
+    text(t('标志规范').toUpperCase() + '    /    ' + id(i) + '    /    ' + m.name, 42, 48, 15);
     text(title === m.title ? title : title + '    /    ' + m.title, 42, 99, 32);
     c.fillStyle = papers[a.tone]; c.fillRect(42, 130, 816, 316);
     const [w, h] = dims(m, 716, 247);
@@ -100,8 +103,8 @@ async function pdf(marks, art, title) {
       c.fillStyle = color; c.fillRect(42 + j * 185, 500, 37, 37);
       text(color.toUpperCase(), 92 + j * 185, 526, 16);
     });
-    text('sRGB samples   /   ' + label(m) + '   /   ' + (label(m) === '宽标' ? '240 · 120 · 80' : '48 · 32 · 24 · 16') + ' px 试读，最小宽度按场景核定', 42, 577, 16);
-    text('保持长宽比。起始留白建议为短边的 1/4，按载体校正。勿加描边、拉伸或替换字形。', 42, 608, 15);
+    text(t('sRGB 色样') + '   /   ' + t(label(m)) + '   /   ' + (label(m) === '宽标' ? '240 · 120 · 80' : '48 · 32 · 24 · 16') + ' px ' + t('试读，最小宽度按场景核定'), 42, 577, 16);
+    text(t('保持长宽比。起始留白建议为短边的 1/4，按载体校正。勿加描边、拉伸或替换字形。'), 42, 608, 15);
     doc.endPage();
   }
   return doc.close();
@@ -109,6 +112,7 @@ async function pdf(marks, art, title) {
 
 function buildItemsPayload(marks, art, report, title) {
   const labels = artworkLabels(title, marks);
+  const englishLabels = artworkLabels(title, marks, messages['资产']);
   // Numbered source files keep proposal IDs even in a reordered or partial set.
   const prefixes = marks.map(m => proposalId(m.name));
   const numbered = prefixes.every(Boolean) && new Set(prefixes).size === marks.length;
@@ -122,13 +126,18 @@ function buildItemsPayload(marks, art, report, title) {
       const [w, h] = dims(m, s, s);
       return {side: s, w, h};
     });
-    const findings = report ? report.marks[i].findings.map(f => ({label: f.label, detail: f.detail})).slice(0, 4) : [];
+    const findings = report ? report.marks[i].findings.slice(0, 4).map(f =>
+      Object.fromEntries(['zh', 'en'].map(lang => {
+        const {label, detail} = translatedFinding(f, lang);
+        return [lang, {label, detail}];
+      }))) : [];
     const ratioStr = (vw / vh) >= 1
       ? `${+(vw / vh).toFixed(2)} : 1`
       : `1 : ${+(vh / vw).toFixed(2)}`;
     return {
       idx: i,
       num, label: labels[i], proposal: prefixes[i],
+      labelEn: labels[i] !== englishLabels[i] ? englishLabels[i] : undefined,
       exportName: m.name.startsWith(num+"-") ? m.name : num+"-"+m.name,
       id: id(i),
       name: m.name,
@@ -152,6 +161,21 @@ function buildItemsPayload(marks, art, report, title) {
   });
 }
 
+// Update generated labels without replacing source titles, the active artwork or form state.
+const presentationClient = `
+  ${STUDIO_CLIENT_JS}
+  const labelFor = item => window.logoLocale.lang === "en" && item.labelEn || item.label;
+  function bindLanguage(render) {
+    function refresh() {
+      $$("[data-art-label]").forEach(el => el.textContent = labelFor(ITEMS[el.dataset.artLabel]));
+      render();
+      if (state.lbOpen) renderLightbox();
+    }
+    onChange(refresh);
+    refresh();
+  }
+`;
+
 function renderBoardHtml(title, items, similarities, mono) {
   const extraCss = `
     .optical-section { padding-block: clamp(44px, 6vw, 80px); border-bottom: 1px solid var(--hairline); }
@@ -166,11 +190,16 @@ function renderBoardHtml(title, items, similarities, mono) {
     .optical-item span { font-family: var(--font-mono); font-size: 11px; opacity: 0.68; }
     .findings-bar { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--hairline); display: flex; flex-wrap: wrap; gap: 12px 28px; font-size: 13px; color: var(--muted); }
     .finding-tag { color: var(--warn-ink); font-weight: 500; margin-right: 6px; }
-    @media (max-width: 820px) { .optical-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 820px) { .optical-grid { grid-template-columns: minmax(0, 1fr); } .optical-card { padding: clamp(10px, 4vw, 24px); } }
   `;
 
-  const simBanner = similarities.length
-    ? `<div class="findings-bar"><span class="finding-tag">轮廓相近复核</span><span>${esc(similarities.join(' · '))}</span></div>`
+  const reference = item => item.proposal || (item.labelEn
+    ? `<span data-art-label="${item.idx}">${esc(item.label)}</span>`
+    : esc(item.label));
+  const pairs = similarities.map(c =>
+    `${reference(items[c.left])} / ${reference(items[c.right])} (${c.iouPct}%)`);
+  const simBanner = pairs.length
+    ? `<div class="findings-bar"><span class="finding-tag" data-i18n>轮廓相近复核</span><span>${pairs.join(' · ')}</span></div>`
     : '';
 
   const body = `
@@ -186,20 +215,20 @@ function renderBoardHtml(title, items, similarities, mono) {
     <main id="top">
       <section class="hero-wall" id="proposals" data-bg="light">
         <div class="wrap hero-stage">
-          <button type="button" class="hero-logo-frame" id="heroLogoFrame" aria-label="放大查看当前标志方案">
+          <button type="button" class="hero-logo-frame" id="heroLogoFrame" data-i18n-attrs="aria-label" aria-label="放大查看当前标志方案">
             <img id="heroLogoImg" alt="">
             <span class="guides-layer" aria-hidden="true"><span class="guides-h"></span></span>
           </button>
-          <div class="compare-wall" id="compareWall" aria-label="并排对比展墙"></div>
-          <div class="overview-wall" id="overviewWall" aria-label="多方案总览"></div>
+          <div class="compare-wall" id="compareWall" data-i18n-attrs="aria-label" aria-label="并排对比展墙"></div>
+          <div class="overview-wall" id="overviewWall" data-i18n-attrs="aria-label" aria-label="多方案总览"></div>
         </div>
         <div class="wrap hero-foot">
           <div class="catalogue-bar">
-            <div class="catalogue-list" id="catalogueList" role="group" aria-label="方案"></div>
+            <div class="catalogue-list" id="catalogueList" role="group" data-i18n-attrs="aria-label" aria-label="方案"></div>
             <div class="compare-controls">
 
-              <button type="button" class="cat-item" id="btnModeOverview" aria-pressed="false">总览</button>
-              <button type="button" class="cat-item" id="btnToggleCompare" aria-pressed="false">并排对比</button>
+              <button type="button" class="cat-item" id="btnModeOverview" aria-pressed="false" data-i18n>总览</button>
+              <button type="button" class="cat-item" id="btnToggleCompare" aria-pressed="false" data-i18n>并排对比</button>
             </div>
           </div>
         </div>
@@ -210,7 +239,7 @@ function renderBoardHtml(title, items, similarities, mono) {
           <div class="optical-head">
             <div>
 
-              <h2 id="opticalTitle">小尺寸与正负底色校验</h2>
+              <h2 id="opticalTitle"></h2>
             </div>
 
           </div>
@@ -224,7 +253,7 @@ function renderBoardHtml(title, items, similarities, mono) {
         <div class="wrap colophon-grid">
           <div>
 
-            <h2 class="colophon-title">原色导出</h2>
+            <h2 class="colophon-title" data-i18n>原色导出</h2>
 
           </div>
           <div class="delivery-table" id="deliveryTable"></div>
@@ -270,7 +299,7 @@ function renderBoardHtml(title, items, similarities, mono) {
       lbZoom: 1
     };
 
-    ${STUDIO_CLIENT_JS}
+    ${presentationClient}
 
     function srcFor(item, ink) {
       if (ink === "black") return item.blackSrc;
@@ -314,6 +343,8 @@ function renderBoardHtml(title, items, similarities, mono) {
       const multiple = comparing || overview;
       cmpWall.classList.toggle("is-active", comparing);
       ovWall.classList.toggle("is-active", overview);
+      if (!comparing) cmpWall.replaceChildren();
+      if (!overview) ovWall.replaceChildren();
       frame.style.display = multiple ? "none" : "flex";
 
       showDescription(item.desc);
@@ -326,7 +357,7 @@ function renderBoardHtml(title, items, similarities, mono) {
           button.type = "button";
           button.className = "compare-plate";
           button.dataset[comparing ? "openLb" : "selectSingle"] = c.idx;
-          button.setAttribute("aria-label", (comparing ? "放大 " : "选择 ") + c.label);
+          button.setAttribute("aria-label", t(comparing ? "放大 {0}" : "选择 {0}", labelFor(c)));
           const stage = document.createElement("span");
           stage.className = "compare-plate-stage";
           const img = new Image();
@@ -336,7 +367,7 @@ function renderBoardHtml(title, items, similarities, mono) {
           stage.append(img);
           const caption = document.createElement("span");
           caption.className = "compare-plate-title";
-          caption.textContent = comparing ? c.title : c.label;
+          caption.textContent = comparing ? c.title : labelFor(c);
           button.append(stage, caption);
           return button;
         }));
@@ -356,15 +387,15 @@ function renderBoardHtml(title, items, similarities, mono) {
           button.dataset.conceptIdx = c.idx;
           const thumbnail = new Image();
           thumbnail.alt = "";
-          button.setAttribute("aria-label", c.label);
-          button.append(thumbnail, c.label);
+          button.append(thumbnail, labelFor(c));
           list.append(button);
         });
       }
       ITEMS.forEach(c => {
         const button = list.children[c.idx];
         const selected = comparing ? state.compareIds.includes(c.id) : state.idx === c.idx;
-        button.lastChild.textContent = comparing && c.proposal ? c.proposal : c.label;
+        button.setAttribute("aria-label", labelFor(c));
+        button.lastChild.textContent = comparing && c.proposal ? c.proposal : labelFor(c);
         button.firstChild.src = bg === "dark" ? c.whiteSrc : c.blackSrc;
         button.classList.toggle("is-active", selected);
         button.setAttribute("aria-pressed", String(selected));
@@ -379,10 +410,10 @@ function renderBoardHtml(title, items, similarities, mono) {
       $("#btnToggleCompare").setAttribute("aria-pressed", String(state.mode === "compare"));
 
       $("#drawerSpecList").innerHTML = \`
-        <div class="spec-item"><span>当前提案</span><strong>\${item.label}</strong></div>
-        <div class="spec-item"><span>画幅比例</span><strong>\${item.ratio}</strong></div>
+        <div class="spec-item"><span>\${t("当前提案")}</span><strong>\${escHtml(labelFor(item))}</strong></div>
+        <div class="spec-item"><span>\${t("画幅比例")}</span><strong>\${item.ratio}</strong></div>
         <div class="spec-item"><span>ViewBox</span><strong>\${item.viewBox.join(" ")}</strong></div>
-        <div class="spec-item"><span>建议最小尺度</span><strong>\${item.minScreen}</strong></div>
+        <div class="spec-item"><span>\${t("建议最小尺度")}</span><strong>\${item.minScreen}</strong></div>
       \`;
 
       renderOptical(item);
@@ -390,7 +421,7 @@ function renderBoardHtml(title, items, similarities, mono) {
     }
 
     function renderOptical(item) {
-      $("#opticalTitle").textContent = item.label;
+      $("#opticalTitle").textContent = labelFor(item);
       const stripHtml = (dark) => item.scaleItems.map(s => \`
         <div class="optical-item">
           <img src="\${dark ? item.whiteSrc : item.tone ? item.blackSrc : item.svgSrc}" width="\${s.w}" height="\${s.h}" alt="\${s.w}×\${s.h}">
@@ -400,16 +431,16 @@ function renderBoardHtml(title, items, similarities, mono) {
       $("#opticalGrid").innerHTML = \`
         <div class="optical-card">
 
-          <div class="kicker">浅底</div>
+          <div class="kicker">\${t("浅底")}</div>
           <div class="optical-strip">\${stripHtml(false)}</div>
         </div>
         <div class="optical-card is-dark">
-          <div class="kicker" style="color:var(--darkroom-muted);">反白</div>
+          <div class="kicker" style="color:var(--darkroom-muted);">\${t("反白")}</div>
           <div class="optical-strip">\${stripHtml(true)}</div>
         </div>
       \`;
       $("#findingsMount").innerHTML = item.findings.length
-        ? '<div class="findings-bar">' + item.findings.map(f => '<span><span class="finding-tag">' + f.label + '</span>' + f.detail + '</span>').join('') + '</div>'
+        ? '<div class="findings-bar">' + item.findings.map(note => note[window.logoLocale.lang]).map(f => '<span><span class="finding-tag">' + f.label + '</span>' + f.detail + '</span>').join('') + '</div>'
         : '';
     }
 
@@ -417,11 +448,11 @@ function renderBoardHtml(title, items, similarities, mono) {
       $("#deliveryTable").innerHTML = ITEMS.map((item, i) => \`
         <div class="delivery-row">
           <div>
-            <span class="delivery-label">\${item.label}</span>
-            <span class="delivery-sub">\${item.kind}</span>
+            <span class="delivery-label">\${escHtml(labelFor(item))}</span>
+            <span class="delivery-sub">\${t(item.kind)}</span>
           </div>
           <div class="delivery-actions">
-            <a class="text-action" href="\${item.svgSrc}" download="\${item.exportName}">SVG</a>
+            <a class="text-action" href="\${item.svgSrc}" download="\${escHtml(item.exportName)}">SVG</a>
             <button type="button" class="text-action" data-dl-png="\${i}" data-edge="512">512px PNG</button>
             <button type="button" class="text-action" data-dl-png="\${i}" data-edge="1024">1024px PNG</button>
           </div>
@@ -466,10 +497,10 @@ function renderBoardHtml(title, items, similarities, mono) {
       const item = ITEMS[state.lbIdx];
       const lb = $("#lightbox");
       lb.dataset.bg = state.lbBg;
-      $("#lbTitle").textContent = item.label;
+      $("#lbTitle").textContent = labelFor(item);
       $("#lbCaption").textContent = item.desc;
       const inner = $("#lbStageInner");
-      inner.innerHTML = '<img src="' + srcFor(item, state.lbInk) + '" alt="' + item.title + '">';
+      inner.innerHTML = '<img src="' + srcFor(item, state.lbInk) + '" alt="' + escHtml(item.title) + '">';
       inner.style.transform = "scale(" + state.lbZoom + ")";
       $("#lbZoomVal").textContent = Math.round(state.lbZoom * 100) + "%";
     }
@@ -564,8 +595,10 @@ function renderBoardHtml(title, items, similarities, mono) {
       else if (k === "p") { e.preventDefault(); window.print(); }
     });
 
-    renderHero();
-    renderDelivery();
+    bindLanguage(() => {
+      renderHero();
+      renderDelivery();
+    });
   `;
 
   return wrapDocument(title, extraCss, body, script);
@@ -598,7 +631,7 @@ function renderGalleryHtml(title, items, motion) {
         <img src="${item.svgSrc}" alt="${esc(item.title)}">
       </button>
       <div class="gallery-meta">
-        <h2>${esc(item.label)}</h2>
+        <h2 data-art-label="${item.idx}">${esc(item.label)}</h2>
         <p>${esc(item.desc)}</p>
         <div class="gallery-actions">
           <a class="text-action" href="${item.svgSrc}" download="${esc(item.exportName)}">SVG ↓</a>
@@ -610,7 +643,7 @@ function renderGalleryHtml(title, items, motion) {
   `).join('');
 
   const motionHtml = motion ? `
-    <section class="motion-stage no-print" aria-label="动态背景预览">
+    <section class="motion-stage no-print" data-i18n-attrs="aria-label" aria-label="动态背景预览">
       <canvas></canvas>
       <img alt="${esc(first.title)}" src="${first.pngSrc}">
     </section>
@@ -654,15 +687,15 @@ function renderGalleryHtml(title, items, motion) {
         <div class="wrap colophon-grid">
           <div>
 
-            <h2 class="colophon-title">导出</h2>
+            <h2 class="colophon-title" data-i18n>导出</h2>
 
           </div>
           <div class="delivery-table">
             ${items.map(item => `
               <div class="delivery-row">
                 <div>
-                  <span class="delivery-label">${esc(item.label)}</span>
-                  <span class="delivery-sub">${esc(item.kind)}</span>
+                  <span class="delivery-label" data-art-label="${item.idx}">${esc(item.label)}</span>
+                  <span class="delivery-sub" data-i18n>${esc(item.kind)}</span>
                 </div>
                 <div class="delivery-actions">
                   <a class="text-action" href="${item.svgSrc}" download="${esc(item.exportName)}">SVG ↓</a>
@@ -710,7 +743,7 @@ function renderGalleryHtml(title, items, motion) {
       lbZoom: 1
     };
 
-    ${STUDIO_CLIENT_JS}
+    ${presentationClient}
 
     function srcFor(item, ink) {
       if (ink === "black") return item.blackSrc;
@@ -726,23 +759,23 @@ function renderGalleryHtml(title, items, motion) {
       $("#heroLogoImg").src = srcFor(item, state.ink);
       $("#heroLogoImg").alt = item.title;
       $("#heroLogoFrame").dataset.openLb = item.idx;
-      $("#heroLogoFrame").setAttribute("aria-label", "放大查看 " + item.title);
+      $("#heroLogoFrame").setAttribute("aria-label", t("放大查看 {0}", item.title));
       $("#heroLogoFrame").classList.toggle("is-compact-ratio", item.isCompact);
       showDescription(item.desc);
-      $(".hero-caption-note").textContent = item.label;
+      $(".hero-caption-note").textContent = labelFor(item);
       $(".hero-foot a[download]").href = item.svgSrc;
       $(".hero-foot a[download]").download = item.exportName;
       document.querySelectorAll(".hero-foot [data-dl-png]").forEach(b => b.dataset.dlPng = item.idx);
       $$("#bgControls .drawer-opt").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.bg === state.bg)));
       $$("#inkControls .drawer-opt").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ink === state.ink)));
       $("#btnGuides").setAttribute("aria-pressed", String(state.guides));
-    }
 
-    $("#drawerSpecList").innerHTML = \`
-      <div class="spec-item"><span>作品数量</span><strong>\${ITEMS.length} 件</strong></div>
-      <div class="spec-item"><span>主作比例</span><strong>\${ITEMS[0].ratio}</strong></div>
-      <div class="spec-item"><span>ViewBox</span><strong>\${ITEMS[0].viewBox.join(" ")}</strong></div>
-    \`;
+      $("#drawerSpecList").innerHTML = \`
+        <div class="spec-item"><span>\${t("作品数量")}</span><strong>\${t("{0} 件", ITEMS.length)}</strong></div>
+        <div class="spec-item"><span>\${t("主作比例")}</span><strong>\${ITEMS[0].ratio}</strong></div>
+        <div class="spec-item"><span>ViewBox</span><strong>\${ITEMS[0].viewBox.join(" ")}</strong></div>
+      \`;
+    }
 
     function setDrawer(open) {
       state.drawerOpen = open;
@@ -773,10 +806,10 @@ function renderGalleryHtml(title, items, motion) {
     function renderLightbox() {
       const item = ITEMS[state.lbIdx];
       $("#lightbox").dataset.bg = state.lbBg;
-      $("#lbTitle").textContent = item.label;
+      $("#lbTitle").textContent = labelFor(item);
       $("#lbCaption").textContent = item.desc;
       const inner = $("#lbStageInner");
-      inner.innerHTML = '<img src="' + srcFor(item, state.lbInk) + '" alt="' + item.title + '">';
+      inner.innerHTML = '<img src="' + srcFor(item, state.lbInk) + '" alt="' + escHtml(item.title) + '">';
       inner.style.transform = "scale(" + state.lbZoom + ")";
       $("#lbZoomVal").textContent = Math.round(state.lbZoom * 100) + "%";
     }
@@ -840,7 +873,11 @@ function renderGalleryHtml(title, items, motion) {
       else if (k === "p") { e.preventDefault(); window.print(); }
     });
 
-    syncView();
+    bindLanguage(() => {
+      $$(".gallery-stage").forEach(button =>
+        button.setAttribute("aria-label", t("放大查看 {0}", ITEMS[button.dataset.openLb].title)));
+      syncView();
+    });
     ${motionJs}
   `;
 
@@ -883,7 +920,7 @@ function renderGuideHtml(title, items) {
     <main id="top">
       <section class="hero-wall" id="hero" data-bg="${first.tone === 1 ? 'dark' : 'light'}">
         <div class="wrap hero-stage">
-          <button type="button" class="hero-logo-frame ${first.isCompact ? 'is-compact-ratio' : ''}" id="heroLogoFrame" aria-label="放大查看主标">
+          <button type="button" class="hero-logo-frame ${first.isCompact ? 'is-compact-ratio' : ''}" id="heroLogoFrame" data-i18n-attrs="aria-label" aria-label="放大查看主标">
             <img id="heroLogoImg" src="${first.svgSrc}" alt="${esc(first.title)}">
             <span class="guides-layer" aria-hidden="true"><span class="guides-h"></span></span>
           </button>
@@ -892,7 +929,7 @@ function renderGuideHtml(title, items) {
           <div class="catalogue-bar">
 
             <span class="hero-caption-note"></span>
-            <button type="button" class="text-action" id="heroPrintBtn">打印 / 导出 PDF</button>
+            <button type="button" class="text-action" id="heroPrintBtn" data-i18n>打印 / 导出 PDF</button>
           </div>
         </div>
       </section>
@@ -903,11 +940,11 @@ function renderGuideHtml(title, items) {
             <div class="darkroom-plate-head">
               <span id="plateNum">${esc(first.label)}</span>
               <div class="plate-toggle">
-                <button type="button" class="text-action" data-plate-mode="dark" style="color:inherit;">暗房</button>
-                <button type="button" class="text-action" data-plate-mode="light" style="color:inherit;">亮房</button>
+                <button type="button" class="text-action" data-plate-mode="dark" style="color:inherit;" data-i18n>暗房</button>
+                <button type="button" class="text-action" data-plate-mode="light" style="color:inherit;" data-i18n>亮房</button>
               </div>
             </div>
-            <button type="button" class="darkroom-plate-stage" id="plateLogoStage" aria-label="放大查看当前资产">
+            <button type="button" class="darkroom-plate-stage" id="plateLogoStage" data-i18n-attrs="aria-label" aria-label="放大查看当前资产">
               <img id="plateLogoImg" src="${first.whiteSrc}" alt="${esc(first.title)}">
             </button>
             <div class="darkroom-plate-foot">
@@ -918,11 +955,11 @@ function renderGuideHtml(title, items) {
           <div class="editorial-col">
             <div>
 
-              <h2 class="editorial-title">${esc(title)}<br>组合</h2>
+              <h2 class="editorial-title">${esc(title)}<br><span data-i18n>组合</span></h2>
               <p class="editorial-copy" id="spreadDesc">${esc(first.desc)}</p>
               <div class="optical-scale-row" id="guideScaleRow" style="margin-top:20px;"></div>
             </div>
-            <div class="lockup-index" id="lockupIndex" role="group" aria-label="资产目录"></div>
+            <div class="lockup-index" id="lockupIndex" role="group" data-i18n-attrs="aria-label" aria-label="资产目录"></div>
           </div>
         </div>
       </section>
@@ -932,7 +969,7 @@ function renderGuideHtml(title, items) {
         <div class="wrap chromatic-head">
           <div>
 
-            <h2>颜色</h2>
+            <h2 data-i18n>颜色</h2>
           </div>
 
         </div>
@@ -943,7 +980,7 @@ function renderGuideHtml(title, items) {
         <div class="wrap guide-rules">
           <div class="guide-rules-copy">
 
-            <h3>安全留白　¼ 短边</h3>
+            <h3 data-i18n>安全留白　¼ 短边</h3>
           </div>
           <div class="clearspace-diagram" style="justify-content:center;">
             <div class="clearspace-box" id="clearspaceBox">
@@ -957,15 +994,15 @@ function renderGuideHtml(title, items) {
         <div class="wrap colophon-grid">
           <div>
 
-            <h2 class="colophon-title">导出</h2>
+            <h2 class="colophon-title" data-i18n>导出</h2>
 
           </div>
           <div class="delivery-table">
             ${items.map(item => `
               <div class="delivery-row">
                 <div>
-                  <span class="delivery-label">${esc(item.label)}</span>
-                  <span class="delivery-sub">${esc(item.kind)}</span>
+                  <span class="delivery-label" data-art-label="${item.idx}">${esc(item.label)}</span>
+                  <span class="delivery-sub" data-i18n>${esc(item.kind)}</span>
                 </div>
                 <div class="delivery-actions">
                   <a class="text-action" href="${item.svgSrc}" download="${esc(item.exportName)}">SVG ↓</a>
@@ -975,8 +1012,8 @@ function renderGuideHtml(title, items) {
             `).join('')}
             ${palette.length ? `
               <div class="delivery-row">
-                <div><span class="delivery-label">品牌色彩变量表</span><span class="delivery-sub">CSS Custom Properties</span></div>
-                <div class="delivery-actions"><button type="button" class="text-action" id="colophonCssBtn">下载 colors.css</button></div>
+                <div><span class="delivery-label" data-i18n>品牌色彩变量表</span><span class="delivery-sub" data-i18n>CSS 自定义属性</span></div>
+                <div class="delivery-actions"><button type="button" class="text-action" id="colophonCssBtn" data-i18n>下载 colors.css</button></div>
               </div>` : ''}
           </div>
         </div>
@@ -1016,7 +1053,7 @@ function renderGuideHtml(title, items) {
       lbZoom: 1
     };
 
-    ${STUDIO_CLIENT_JS}
+    ${presentationClient}
 
     function srcFor(item, ink) {
       if (ink === "black") return item.blackSrc;
@@ -1033,15 +1070,16 @@ function renderGuideHtml(title, items) {
       $("#heroLogoImg").alt = item.title;
       $("#heroLogoFrame").classList.toggle("is-compact-ratio", item.isCompact);
       showDescription(item.desc);
-      $(".hero-caption-note").textContent = item.label;
+      $(".hero-caption-note").textContent = labelFor(item);
       measureClearspace($("#clearspaceBox img"), item.viewBox, item.tone ? item.blackSrc : item.svgSrc, item.title);
 
       const plate = $("#spreadPlate");
       document.querySelectorAll("[data-plate-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.plateMode === state.plateMode)));
       plate.dataset.bg = state.plateMode;
-      $("#plateNum").textContent = item.label;
+      $("#plateNum").textContent = labelFor(item);
       $("#plateMeta").textContent = item.viewBox.join(" ");
       $("#spreadDesc").textContent = item.desc;
+      $("#plateLogoImg").alt = item.title;
       $("#plateLogoImg").src = state.plateMode === "dark"
         ? item.whiteSrc
         : (item.tone === 1 ? item.blackSrc : item.svgSrc);
@@ -1056,17 +1094,17 @@ function renderGuideHtml(title, items) {
       $("#lockupIndex").innerHTML = ITEMS.map((it, i) => \`
         <button type="button" class="lockup-row \${state.idx === i ? "is-active" : ""}" data-asset-idx="\${i}" aria-pressed="\${state.idx === i}">
           <span class="lockup-row-left">
-            <span class="lockup-row-title">\${it.label}</span>
+            <span class="lockup-row-title">\${escHtml(labelFor(it))}</span>
           </span>
-          <span class="lockup-row-sub">\${it.kind}</span>
+          <span class="lockup-row-sub">\${t(it.kind)}</span>
         </button>
       \`).join("");
 
       $("#drawerSpecList").innerHTML = \`
-        <div class="spec-item"><span>当前资产</span><strong>\${item.label}</strong></div>
-        <div class="spec-item"><span>画幅比例</span><strong>\${item.ratio}</strong></div>
+        <div class="spec-item"><span>\${t("当前资产")}</span><strong>\${escHtml(labelFor(item))}</strong></div>
+        <div class="spec-item"><span>\${t("画幅比例")}</span><strong>\${item.ratio}</strong></div>
         <div class="spec-item"><span>ViewBox</span><strong>\${item.viewBox.join(" ")}</strong></div>
-        <div class="spec-item"><span>建议最小尺度</span><strong>\${item.minScreen}</strong></div>
+        <div class="spec-item"><span>\${t("建议最小尺度")}</span><strong>\${item.minScreen}</strong></div>
       \`;
 
       $$("#bgControls .drawer-opt").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.bg === state.bg)));
@@ -1080,7 +1118,7 @@ function renderGuideHtml(title, items) {
       const lines = [":root {"];
       PALETTE.forEach(c => lines.push("  " + c.token + ": " + c.hex + ";"));
       lines.push("}", "");
-      triggerDownload(new Blob([lines.join("\\n")], {type: "text/css;charset=utf-8"}), "colors.css", "已下载 colors.css");
+      triggerDownload(new Blob([lines.join("\\n")], {type: "text/css;charset=utf-8"}), "colors.css", t("已下载 colors.css"));
     }
 
     function setDrawer(open) {
@@ -1112,10 +1150,10 @@ function renderGuideHtml(title, items) {
     function renderLightbox() {
       const item = ITEMS[state.idx];
       $("#lightbox").dataset.bg = state.lbBg;
-      $("#lbTitle").textContent = item.label;
+      $("#lbTitle").textContent = labelFor(item);
       $("#lbCaption").textContent = item.desc;
       const inner = $("#lbStageInner");
-      inner.innerHTML = '<img src="' + srcFor(item, state.lbInk) + '" alt="' + item.title + '">';
+      inner.innerHTML = '<img src="' + srcFor(item, state.lbInk) + '" alt="' + escHtml(item.title) + '">';
       inner.style.transform = "scale(" + state.lbZoom + ")";
       $("#lbZoomVal").textContent = Math.round(state.lbZoom * 100) + "%";
     }
@@ -1183,7 +1221,7 @@ function renderGuideHtml(title, items) {
       else if (k === "p") { e.preventDefault(); window.print(); }
     });
 
-    renderAll();
+    bindLanguage(renderAll);
   `;
 
   return wrapDocument(title, extraCss, body, script);
@@ -1214,24 +1252,22 @@ ${readFileSync(new URL('../LICENSE', import.meta.url), 'utf8')}
 `;
 }
 
-export async function present(marks, {title, format, mode, mono = false, motion = false}) {
+export async function present(marks, {title, format, mode, mono = false, motion = false, lang = 'auto'}) {
   if (!marks.length || marks.length > 24) throw Error('Use 1–24 marks per presentation');
   const {w, h} = layout(marks), art = [];
   for (const m of marks) art.push(await render(m, ...(format === 'png' ? [w * 0.80, h * 0.66] : [1480, 680]), format === 'html'));
   if (format === 'png') return sheet(marks, art, mono);
-  if (format === 'pdf') return pdf(marks, art, title);
-
+  if (format === 'pdf') return pdf(marks, art, title, lang);
+  const page = html => localize(html, {lang, messages});
   if (mode === 'gallery') {
     const items = buildItemsPayload(marks, art, null, title);
-    return renderGalleryHtml(title, items, motion);
+    return page(renderGalleryHtml(title, items, motion));
   }
   const report = await audit(marks, marks.every(x => label(x) === '宽标') ? [80, 120, 240] : undefined);
   const items = buildItemsPayload(marks, art, report, title);
   if (mode === 'guide') {
-    return renderGuideHtml(title, items);
+    return page(renderGuideHtml(title, items));
   }
-  const similarities = report.comparisons
-    .filter(c => c.iouPct >= 85)
-    .map(c => `${items[c.left].proposal || items[c.left].label} / ${items[c.right].proposal || items[c.right].label} (${c.iouPct}%)`);
-  return renderBoardHtml(title, items, similarities, mono);
+  const similarities = report.comparisons.filter(c => c.iouPct >= 85);
+  return page(renderBoardHtml(title, items, similarities, mono));
 }

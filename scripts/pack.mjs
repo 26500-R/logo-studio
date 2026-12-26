@@ -1,3 +1,6 @@
+import {localize, normalizeLanguage, translator} from './i18n.mjs';
+import studio from './locales/studio.mjs';
+import packMessages, {sourceWarnings} from './locales/pack.mjs';
 import {digitalScenes, DIGITAL_CSS, DIGITAL_CLIENT} from './digital.mjs';
 // Packaging is entirely in memory. The CLI decides whether a destination may be written.
 import {dependency, parseSvgBytes} from './svg.mjs';
@@ -5,6 +8,8 @@ import {
   esc as escape, proposalId, artworkLabels, STUDIO_CSS, STUDIO_CLIENT_JS,
   renderTopbar, renderToolboxDrawer, renderLightbox
 } from './studio-ui.mjs';
+const messages = {...studio, ...packMessages};
+const warningKeys = new Map(Object.entries(sourceWarnings).map(([zh,en]) => [en,zh]));
 const pad = n => String(n).padStart(2,'0');
 const inks = {original: null, black: '#000000', white: '#FFFFFF'};
 const names = {original:'原色', black:'单色黑', white:'反白'};
@@ -142,7 +147,7 @@ function favicon(frames) {
   return Buffer.concat([header,...frames]);
 }
 
-function proof(title, entries, downloads) {
+function proof(title, entries, downloads, lang) {
   const first = entries[0];
   const isCompact = e => e.viewBox[2] / e.viewBox[3] < 1.5;
   const kindLabel = e => {
@@ -161,8 +166,10 @@ function proof(title, entries, downloads) {
   }
 
   const labels = artworkLabels(title, entries);
+  const englishLabels = artworkLabels(title, entries, messages['资产']);
   const clientEntries = entries.map((e,i) => ({
     label: labels[i],
+    labelEn: labels[i] !== englishLabels[i] ? englishLabels[i] : undefined,
     number: e.number,
     proposal: e.proposal,
     folder: e.folder,
@@ -173,7 +180,6 @@ function proof(title, entries, downloads) {
     isCompact: isCompact(e),
     lightInk: e.lightInk,
     favicon: e.favicon,
-    notes: e.notes,
     svg: {
       original: e.folder + '/svg/original.svg',
       black: e.folder + '/svg/black.svg',
@@ -186,23 +192,23 @@ function proof(title, entries, downloads) {
 
   const deliveryRows = entries.map((entry,index) => {
     const svgLinks = Object.keys(inks).map(key =>
-      `<a class="text-action" href="${entry.folder}/svg/${key}.svg" download>${names[key]} SVG</a>`
+      `<a class="text-action" href="${entry.folder}/svg/${key}.svg" download><span data-i18n>${names[key]}</span> SVG</a>`
     ).join('');
     const pngLinks = entry.files
       .filter(f => f.variant === 'original' && f.path.endsWith('.png'))
-      .map(f => `<a class="text-action" href="${f.path}" download>原色 PNG ${f.width}×${f.height}</a>`)
+      .map(f => `<a class="text-action" href="${f.path}" download><span data-i18n>原色</span> PNG ${f.width}×${f.height}</a>`)
       .join('');
     const icoLink = entry.favicon
       ? `<a class="text-action" href="${entry.folder}/favicon.ico" download>favicon.ico</a>`
       : '';
     const notesHtml = entry.notes.length
-      ? `<div style="width:100%;font-size:12px;color:var(--warn-ink);margin-top:4px;">${entry.notes.map(n => escape(n)).join(' · ')}</div>`
+      ? `<div style="width:100%;font-size:12px;color:var(--warn-ink);margin-top:4px;">${entry.notes.map(n => `<span data-i18n>${escape(n)}</span>`).join(' · ')}</div>`
       : '';
     return `
       <div class="delivery-row">
         <div>
-          <span class="delivery-label"><span class="mono" style="opacity:.6;margin-right:8px;">资产 ${entry.number}</span>${escape(labels[index])}</span>
-          <span class="delivery-sub">${escape(kindLabel(entry))}</span>
+          <span class="delivery-label"><span class="mono" style="opacity:.6;margin-right:8px;"><span data-i18n>资产</span> ${entry.number}</span><span data-asset-name="${index}">${escape(labels[index])}</span></span>
+          <span class="delivery-sub" data-i18n>${escape(kindLabel(entry))}</span>
         </div>
         <div class="delivery-actions">${svgLinks}${pngLinks}${icoLink}</div>
         ${notesHtml}
@@ -225,22 +231,22 @@ function proof(title, entries, downloads) {
     <main id="top">
       <section class="hero-wall" id="hero" data-bg="${first.lightInk ? 'dark' : 'light'}">
         <div class="wrap hero-stage">
-          <button type="button" class="hero-logo-frame ${isCompact(first) ? 'is-compact-ratio' : ''}" id="heroLogoFrame" aria-label="放大查看主标">
+          <button type="button" class="hero-logo-frame ${isCompact(first) ? 'is-compact-ratio' : ''}" id="heroLogoFrame" data-i18n-attrs="aria-label" aria-label="放大查看主标">
             <img id="heroLogoImg" src="${first.folder}/svg/original.svg" alt="${escape(first.title)}">
             <span class="guides-layer" aria-hidden="true"><span class="guides-h"></span></span>
           </button>
         </div>
         <div class="wrap hero-foot">
           <div class="catalogue-bar">
-            <div class="catalogue-list" id="heroSwitcher" role="group" aria-label="交付资产切换"></div>
+            <div class="catalogue-list" id="heroSwitcher" role="group" data-i18n-attrs="aria-label" aria-label="交付资产切换"></div>
             <div class="asset-tools">
-              <a class="archive-button" href="assets.zip" download>下载全部素材 ZIP</a>
-              <select id="variant" aria-label="下载颜色">
-                <option value="original">原色</option><option value="black">单色黑</option><option value="white">反白</option>
+              <a class="archive-button" href="assets.zip" download data-i18n>下载全部素材 ZIP</a>
+              <select id="variant" data-i18n-attrs="aria-label" aria-label="下载颜色">
+                <option value="original" data-i18n>原色</option><option value="black" data-i18n>单色黑</option><option value="white" data-i18n>反白</option>
               </select>
-              <a id="heroSvgDl" download>下载 SVG</a>
-              <select id="pngSize" aria-label="PNG 像素尺寸"></select>
-              <a id="heroPngDl" download>下载 PNG</a>
+              <a id="heroSvgDl" download data-i18n>下载 SVG</a>
+              <select id="pngSize" data-i18n-attrs="aria-label" aria-label="PNG 像素尺寸"></select>
+              <a id="heroPngDl" download data-i18n>下载 PNG</a>
             </div>
           </div>
         </div>
@@ -252,12 +258,12 @@ function proof(title, entries, downloads) {
             <div class="darkroom-plate-head">
               <span id="plateAssetNum">${escape(labels[0])}</span>
               <div style="display:flex;gap:14px;">
-                <button type="button" class="text-action" data-plate-ink="white" style="color:inherit;">反白</button>
-                <button type="button" class="text-action" data-plate-ink="original" style="color:inherit;">原色</button>
-                <button type="button" class="text-action" data-plate-ink="black" style="color:inherit;">单色黑</button>
+                <button type="button" class="text-action" data-plate-ink="white" style="color:inherit;" data-i18n>反白</button>
+                <button type="button" class="text-action" data-plate-ink="original" style="color:inherit;" data-i18n>原色</button>
+                <button type="button" class="text-action" data-plate-ink="black" style="color:inherit;" data-i18n>单色黑</button>
               </div>
             </div>
-            <button type="button" class="darkroom-plate-stage" id="plateLogoStage" aria-label="在灯箱中查看当前资产">
+            <button type="button" class="darkroom-plate-stage" id="plateLogoStage" data-i18n-attrs="aria-label" aria-label="在灯箱中查看当前资产">
               <img id="plateLogoImg" src="${first.folder}/svg/white.svg" alt="${escape(first.title)}">
             </button>
           </div>
@@ -265,10 +271,10 @@ function proof(title, entries, downloads) {
           <div class="editorial-col">
             <div>
 
-              <h2 class="editorial-title">${escape(title)}<br>组合</h2>
+              <h2 class="editorial-title">${escape(title)}<br><span data-i18n>组合</span></h2>
               <p class="editorial-copy" id="spreadDesc">${escape(clientEntries[0].description)}</p>
             </div>
-            <div class="lockup-index" id="lockupIndex" role="group" aria-label="资产目录"></div>
+            <div class="lockup-index" id="lockupIndex" role="group" data-i18n-attrs="aria-label" aria-label="资产目录"></div>
           </div>
         </div>
       </section>
@@ -278,7 +284,7 @@ function proof(title, entries, downloads) {
         <div class="wrap chromatic-head">
           <div>
 
-            <h2>颜色</h2>
+            <h2 data-i18n>颜色</h2>
           </div>
 
         </div>
@@ -295,15 +301,15 @@ function proof(title, entries, downloads) {
         <div class="wrap colophon-grid">
           <div>
 
-            <h2 class="colophon-title">全部文件</h2>
+            <h2 class="colophon-title" data-i18n>全部文件</h2>
 
           </div>
           <div class="delivery-table">
             ${deliveryRows}
             <div class="delivery-row">
-              <div><span class="delivery-label">品牌色彩变量表</span><span class="delivery-sub">CSS Custom Properties</span></div>
+              <div><span class="delivery-label" data-i18n>品牌色彩变量表</span><span class="delivery-sub" data-i18n>CSS 自定义属性</span></div>
               <div class="delivery-actions">
-                <a class="text-action" href="colors.css" download>下载 colors.css</a>
+                <a class="text-action" href="colors.css" download data-i18n>下载 colors.css</a>
                 <a class="text-action" href="manifest.json" download>manifest.json</a>
               </div>
             </div>
@@ -329,7 +335,7 @@ function proof(title, entries, downloads) {
     ${renderLightbox({hasInk: true})}
   `;
 
-  return `<!doctype html>
+  return localize(`<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -397,6 +403,32 @@ ${body}
   for (const sel of ["#variant","#pngSize"])
     $(sel).addEventListener("change", () => updateDownloads(ENTRIES[state.idx]));
 
+  const labelFor = entry => window.logoLocale.lang === "en" && entry.labelEn || entry.label;
+  function renderLanguage() {
+    document.title = $(".brand-mark-text").textContent + " · " + t("标志交付画册");
+    for (const name of $$("[data-asset-name]"))
+      name.textContent = labelFor(ENTRIES[name.dataset.assetName]);
+    for (const option of sceneAsset.options)
+      option.textContent = labelFor(ENTRIES[option.value]);
+    $("#heroSwitcher").innerHTML = ENTRIES.map((e, i) => \`
+      <button type="button" class="cat-item" data-entry-idx="\${i}">
+        <span>\${escHtml(labelFor(e))}</span>
+      </button>
+    \`).join("");
+
+    $("#lockupIndex").innerHTML = ENTRIES.map((e, i) => \`
+      <button type="button" class="lockup-row" data-entry-idx="\${i}">
+        <span class="lockup-row-left">
+          <span class="lockup-row-title">\${escHtml(labelFor(e))}</span>
+        </span>
+        <span class="lockup-row-sub">\${t(e.kindLabel)}</span>
+      </button>
+    \`).join("");
+
+    renderAll();
+    if (state.lbOpen) renderLightbox();
+  }
+
   function renderAll() {
     const entry = ENTRIES[state.idx];
     state.bg = effectiveBg(entry);
@@ -412,28 +444,14 @@ ${body}
     renderScenes(entry);
     updateDownloads(entry);
 
-    if (!$("#heroSwitcher").children.length) $("#heroSwitcher").innerHTML = ENTRIES.map((e, i) => \`
-      <button type="button" class="cat-item" data-entry-idx="\${i}">
-        <span>\${e.label}</span>
-      </button>
-    \`).join("");
-
     // Section 2 darkroom spread
     const plate = $("#spreadPlate");
     document.querySelectorAll("[data-plate-ink]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.plateInk === state.plateInk)));
     plate.dataset.bg = state.plateInk === "white" || (state.plateInk === "original" && entry.lightInk) ? "dark" : "light";
-    $("#plateAssetNum").textContent = entry.label;
+    $("#plateAssetNum").textContent = labelFor(entry);
     $("#plateLogoImg").src = entry.svg[state.plateInk];
+    $("#plateLogoImg").alt = entry.title;
     $("#spreadDesc").textContent = entry.description;
-
-    if (!$("#lockupIndex").children.length) $("#lockupIndex").innerHTML = ENTRIES.map((e, i) => \`
-      <button type="button" class="lockup-row" data-entry-idx="\${i}">
-        <span class="lockup-row-left">
-          <span class="lockup-row-title">\${e.label}</span>
-        </span>
-        <span class="lockup-row-sub">\${e.kindLabel}</span>
-      </button>
-    \`).join("");
 
     for (const button of document.querySelectorAll("[data-entry-idx]")) {
       const selected = Number(button.dataset.entryIdx) === state.idx;
@@ -441,9 +459,9 @@ ${body}
       button.setAttribute("aria-pressed", String(selected));
     }
     $("#drawerSpecList").innerHTML = \`
-      <div class="spec-item"><span>当前资产</span><strong>\${entry.label}</strong></div>
+      <div class="spec-item"><span>\${t("当前资产")}</span><strong>\${escHtml(labelFor(entry))}</strong></div>
       <div class="spec-item"><span>ViewBox</span><strong>\${entry.viewBox.join(" ")}</strong></div>
-      <div class="spec-item"><span>网站图标</span><strong>\${entry.favicon ? "包含 favicon.ico" : "非方形"}</strong></div>
+      <div class="spec-item"><span>\${t("网站图标")}</span><strong>\${t(entry.favicon ? "包含 favicon.ico" : "非方形")}</strong></div>
     \`;
 
     $$("#bgControls .drawer-opt").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.bg === state.bg)));
@@ -481,10 +499,13 @@ ${body}
   function renderLightbox() {
     const entry = ENTRIES[state.idx];
     $("#lightbox").dataset.bg = state.lbBg;
-    $("#lbTitle").textContent = entry.label;
+    $("#lbTitle").textContent = labelFor(entry);
     $("#lbCaption").textContent = entry.description;
     const inner = $("#lbStageInner");
-    inner.innerHTML = '<img src="' + entry.svg[state.lbInk] + '" alt="' + entry.title + '">';
+    const img = new Image();
+    img.src = entry.svg[state.lbInk];
+    img.alt = entry.title;
+    inner.replaceChildren(img);
     inner.style.transform = "scale(" + state.lbZoom + ")";
     $("#lbZoomVal").textContent = Math.round(state.lbZoom * 100) + "%";
   }
@@ -498,7 +519,7 @@ ${body}
 
     if (e.target.closest("#btnDownloadCss")) {
       $('a[href="colors.css"]').click();
-      showToast("已下载 colors.css");
+      showToast(t("已下载 colors.css"));
       return;
     }
 
@@ -548,14 +569,16 @@ ${body}
     else if (k === "p") { e.preventDefault(); window.print(); }
   });
 
-  renderAll();
+  renderLanguage();
+  onChange(renderLanguage);
 })();
 </script>
 </body>
-</html>`;
+</html>`, {lang, messages});
 }
 
-export async function pack(marks,{sizes,title}={}) {
+export async function pack(marks,{sizes,title,lang}={}) {
+  const t = translator(normalizeLanguage(lang), messages);
   const JSZip=dependency('jszip'), sharp=dependency('sharp'), zip=new JSZip();
   const edges=[...new Set((Array.isArray(sizes)?sizes:String(sizes??'16,32,128,512,1024').split(',')).map(Number))];
   if (!marks.length || !edges.length || edges.some(n=>!Number.isInteger(n)||n<1||n>4096))
@@ -570,7 +593,7 @@ export async function pack(marks,{sizes,title}={}) {
     const {palette,unknown,needsMask,opaque,lightInk,variants}=await inspect(mark,sharp);
     const colors=palette.map((c,i)=>({...c,token:'--logo-'+number+'-color-'+pad(i+1)}));
     for (const c of colors) css.push('  '+c.token+': '+c.hex+';');
-    const files=[], notes=[...mark.warnings];
+    const files=[], notes=mark.warnings.map(n => warningKeys.get(n) ?? n);
     if (opaque) notes.push('源稿覆盖整个画布，纯色版可能只剩底板，请另备无底标志。');
     if (needsMask) notes.push('黑白版使用 SVG alpha 蒙版，请核对导入目标软件后的透明度。');
     if (unknown.length) notes.push('部分颜色未提取，详见 manifest.json。');
@@ -584,7 +607,7 @@ export async function pack(marks,{sizes,title}={}) {
     for (const [key,art] of Object.entries(variants)) {
       const original=key==='original';
       add('svg/'+key+'.svg',art.bytes,{
-        variant:key,usage:original?'原始可编辑源稿':key==='black'?'浅底单色矢量':'深底反白矢量'});
+        variant:key,usage:t(original?'原始可编辑源稿':key==='black'?'浅底单色矢量':'深底反白矢量')});
       const render=async edge=>{
         const [w,h]=dimensions(mark.view,edge);
         const svg=art.atSize(w,h);
@@ -595,13 +618,13 @@ export async function pack(marks,{sizes,title}={}) {
       for (const edge of edges) {
         const [width,height]=dimensions(mark.view,edge);
         const png=await render(edge);
-        add('png/'+key+'-'+edge+'.png',png,{variant:key,width,height,usage:names[key]+'屏幕位图'});
+        add('png/'+key+'-'+edge+'.png',png,{variant:key,width,height,usage:t(names[key]+'屏幕位图')});
         if (original && square && iconSizes.includes(edge)) frames.set(edge,png);
       }
       if (original && square) {
         for (const edge of iconSizes) if (!frames.has(edge)) frames.set(edge,await render(edge));
         add('favicon.ico',favicon(iconSizes.map(n=>frames.get(n))),{
-          variant:key,usage:'网站图标',sizes:iconSizes});
+          variant:key,usage:t('网站图标'),sizes:iconSizes});
       }
     }
     const proposal = proposalId(mark.name);
@@ -610,13 +633,14 @@ export async function pack(marks,{sizes,title}={}) {
   }
   css.push('}','');
   zip.file('colors.css',css.join('\n'));
-  zip.file('manifest.json',JSON.stringify({title,pngLongEdges:edges,marks:entries},null,2)+'\n');
+  const manifest = entries.map(e => ({...e, notes:e.notes.map(n => t(n))}));
+  zip.file('manifest.json',JSON.stringify({title,pngLongEdges:edges,marks:manifest},null,2)+'\n');
   const downloads = Object.create(null);
   for (const file of Object.values(zip.files)) {
     if (!file.dir) downloads[file.name] = await file.async('base64');
   }
   // Build the offline asset bundle before adding the portal itself.
   zip.file('assets.zip',await zip.generateAsync({type:'nodebuffer',compression:'DEFLATE'}),{compression:'STORE'});
-  zip.file('index.html',proof(title, entries, downloads));
+  zip.file('index.html',proof(title, entries, downloads, lang));
   return zip.generateAsync({type:'nodebuffer',compression:'DEFLATE',compressionOptions:{level:6},platform:'DOS'});
 }

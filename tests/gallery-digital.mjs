@@ -10,7 +10,7 @@ const browser = await chromium.launch({channel:'chrome'});
 const root = resolve(process.argv[2]);
 try {
   for (const width of [390,1440]) {
-    const page = await browser.newPage({viewport:{width,height:width===390?844:900}, offline:true, reducedMotion:'reduce'});
+    const page = await browser.newPage({locale:'zh-CN',viewport:{width,height:width===390?844:900}, offline:true, reducedMotion:'reduce'});
     page.setDefaultTimeout(3500);
     const errors = [];
     page.on('pageerror', e=>errors.push(e.message));

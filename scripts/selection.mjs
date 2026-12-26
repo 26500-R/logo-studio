@@ -1,7 +1,9 @@
 import {digest} from './identity.mjs';
+import {languageButton, localize} from './i18n.mjs';
+import messages from './locales/selection.mjs';
 import {esc, proposalId, TOKENS_CSS, ICONS} from './studio-ui.mjs';
 
-export function selection(marks, {title, mono, feedback}) {
+export function selection(marks, {title, mono, feedback, lang}) {
   const sets=!!marks[0]?.parts;
   if (marks.some(m=>!!m.parts!==sets || m.brand!==marks[0].brand))
     throw Error('Use one brand and one input type per selection');
@@ -38,36 +40,37 @@ export function selection(marks, {title, mono, feedback}) {
   const uri=m=>'data:image/svg+xml;base64,'+m.bytes.toString('base64');
   const views=sets && marks.map(m=>Object.fromEntries(Object.entries(m.parts).map(([role,p])=>[role,uri(p)])));
   const heart = '<svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" aria-hidden="true"><path d="M12 21 3 12C-3 5 7 -1 12 6C17 -1 27 5 21 12Z"/></svg>';
-  return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  return localize(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><style>${TOKENS_CSS}
 ${css}</style>
 <body class="${sets?'sets ':''}${mono?'monochrome':''}">
 <header><h1>${esc(title)}</h1>
-<nav aria-label="显示">${sets?`<select id="view" aria-label="展示内容"><option value="overview">全套</option><option value="symbol">图形</option><option value="word">字标</option><option value="horizontal">横版</option><option value="stacked">上下版</option><option value="icon">小图标</option></select>
-<select id="tone" aria-label="颜色"><option value="color">原色</option><option value="black" ${mono?"selected":""}>纯黑</option><option value="white">反白</option></select>`:`<button id="ink" aria-pressed="${!!mono}">黑白</button><button id="night" aria-pressed="false">深底</button>
-${feedback || items.some(m=>/[a-z]$/.test(m.id))?'<button id="small" aria-pressed="false">32 px</button><button id="icon" aria-pressed="false">图标</button>':''}`}</nav>
-<nav aria-label="选稿"><button id="only" aria-pressed="false">收藏 <span>0</span></button>
+<nav data-i18n-attrs="aria-label" aria-label="显示">${sets?`<select id="view" data-i18n-attrs="aria-label" aria-label="展示内容"><option value="overview" data-i18n>全套</option><option value="symbol" data-i18n>图形</option><option value="word" data-i18n>字标</option><option value="horizontal" data-i18n>横版</option><option value="stacked" data-i18n>上下版</option><option value="icon" data-i18n>小图标</option></select>
+<select id="tone" data-i18n-attrs="aria-label" aria-label="颜色"><option value="color" data-i18n>原色</option><option value="black" ${mono?"selected":""} data-i18n>纯黑</option><option value="white" data-i18n>反白</option></select>`:`<button id="ink" aria-pressed="${!!mono}" data-i18n>黑白</button><button id="night" aria-pressed="false" data-i18n>深底</button>
+${feedback || items.some(m=>/[a-z]$/.test(m.id))?'<button id="small" aria-pressed="false">32 px</button><button id="icon" aria-pressed="false" data-i18n>图标</button>':''}`}</nav>
+<nav data-i18n-attrs="aria-label" aria-label="选稿"><button id="only" aria-pressed="false" data-i18n>收藏 <span>0</span></button>
 <button id="compare" aria-pressed="false" ${marks.length<2?'disabled':''}>对比</button>
-<button id="send" disabled>反馈</button></nav></header>
+<button id="send" disabled data-i18n>反馈</button>${languageButton}</nav></header>
 <main style="--columns:${Math.min(4,marks.length)}">
-${items.map(({id,title},i)=>`<article data-id="${id}">
-<button class="open" aria-label="放大 ${id} ${esc(title)}">${sets?"":`<img alt="" style="--scale:${marks[i].scale||1}" src="${uri(marks[i])}">`}</button>
-<footer><label><input hidden type="checkbox" aria-label="对比 ${id}">${id}</label>
+${items.map(({id},i)=>`<article data-id="${id}">
+<button class="open">${sets?"":`<img alt="" style="--scale:${marks[i].scale||1}" src="${uri(marks[i])}">`}</button>
+<footer><label><input hidden type="checkbox">${id}</label>
 ${sets?`<span class="strip">${marks[i].colors.map(c=>`<i style="background:${c}"></i>`).join("")}</span>`:""}
-<button class="heart" aria-label="收藏 ${id}" aria-pressed="false">${heart}</button></footer></article>`).join('')}
+<button class="heart" aria-pressed="false">${heart}</button></footer></article>`).join('')}
 </main>
-<dialog id="zoom" aria-label="放大"><nav><button class="close" aria-label="关闭">${ICONS.close}</button><strong></strong><button class="heart" aria-pressed="false">${heart}</button></nav>
-${sets?'<section id="details"></section>':'<img alt="">'}<nav><button id="prev" aria-label="上一稿">←</button><button id="next" aria-label="下一稿">→</button></nav></dialog>
-<dialog id="feedback" aria-label="反馈"><nav><strong>反馈</strong><button class="close" aria-label="关闭">${ICONS.close}</button></nav>
-<form><label>主方向<select><option value="">未指定</option></select></label>
-<label>衍生数量<input type="number" min="1" step="1"></label>
-<label>备注<textarea rows="4"></textarea></label>
-<button id="copy">复制反馈</button><button id="save">下载 JSON</button></form><output aria-live="polite"></output><textarea readonly hidden rows="3" aria-label="手动复制"></textarea></dialog>
+<dialog id="zoom" data-i18n-attrs="aria-label" aria-label="放大"><nav><button class="close" data-i18n-attrs="aria-label" aria-label="关闭">${ICONS.close}</button><strong></strong><button class="heart" aria-pressed="false">${heart}</button></nav>
+${sets?'<section id="details"></section>':'<img alt="">'}<nav><button id="prev" data-i18n-attrs="aria-label" aria-label="上一稿">←</button><button id="next" data-i18n-attrs="aria-label" aria-label="下一稿">→</button></nav></dialog>
+<dialog id="feedback" data-i18n-attrs="aria-label" aria-label="反馈"><nav><strong></strong><button class="close" data-i18n-attrs="aria-label" aria-label="关闭">${ICONS.close}</button></nav>
+<form><label data-i18n>主方向<select><option value="" data-i18n>未指定</option></select></label>
+<label data-i18n>衍生数量<input type="number" min="1" step="1"></label>
+<label data-i18n>备注<textarea rows="4"></textarea></label>
+<button id="copy" data-i18n>复制反馈</button><button id="save" data-i18n>下载 JSON</button></form><output aria-live="polite"></output><textarea readonly hidden rows="3" data-i18n-attrs="aria-label" aria-label="手动复制"></textarea></dialog>
 <script type="application/json" id="sources">${data}</script>
-<script>(${client})("logo-selection:${collection}",${JSON.stringify(views)})</script></body></html>`;
+<script>(${client})("logo-selection:${collection}",${JSON.stringify(views)})</script></body></html>`,{lang,messages});
 }
 
 function client(storageKey,views) {
+  const {t,onChange} = window.logoLocale;
   const $ = s => document.querySelector(s);
   const items = JSON.parse($('#sources').textContent);
   const cards = [...document.querySelectorAll('article')];
@@ -91,7 +94,7 @@ function client(storageKey,views) {
     $('#only span').textContent = liked.size;
     $('#send').disabled = $('#only').disabled = !liked.size;
     const count = cards.filter((_,i)=>checked(i)).length;
-    compare.textContent = comparing?'全部':count>=2?'对比 '+count:document.body.classList.contains('picking')?'取消':'对比';
+    compare.textContent = comparing?t('全部'):count>=2?t('对比 {0}',count):document.body.classList.contains('picking')?t('取消'):t('对比');
     compare.disabled = cards.length<2;
     pressed(compare, comparing || document.body.classList.contains('picking'));
     cards.forEach((card,i)=>{
@@ -119,7 +122,7 @@ function client(storageKey,views) {
   function art(i,role,size) {
     const img=new Image();
     img.src=views[i][role]||views[i].symbol;
-    img.alt={symbol:'图形',word:'字标',horizontal:'横版',stacked:'上下版',icon:size+' px'}[role];
+    img.alt=size?size+' px':t({symbol:'图形',word:'字标',horizontal:'横版',stacked:'上下版'}[role]);
     img.className=role;
     if(size)img.style.width=img.style.height=size+'px';
     return img;
@@ -144,10 +147,7 @@ function client(storageKey,views) {
         [view.value==='icon'?sizes(i):art(i,view.value)]));
     });
   }
-  if(views){
-    view.onchange=tone.onchange=refresh;
-    refresh();
-  }
+  if(views) view.onchange=tone.onchange=refresh;
   function detail(i){
     const panel=$('#details');
     const palette=document.createElement('div');
@@ -156,11 +156,11 @@ function client(storageKey,views) {
       const b=document.createElement('button');
       b.textContent=color;
       b.style.setProperty('--swatch',color);
-      b.setAttribute('aria-label','复制 '+color);
+      b.setAttribute('aria-label',t('复制 {0}',color));
       b.onclick=async()=>{
         try {
           await navigator.clipboard.writeText(color);
-          b.textContent='已复制';
+          b.textContent=t('已复制');
           setTimeout(()=>b.textContent=color,1200);
         } catch {
           const r=document.createRange();
@@ -192,7 +192,7 @@ function client(storageKey,views) {
       $('#zoom img').src=cards[i].querySelector('img').src;
       $('#zoom img').alt=title;
     }
-    $('#zoom .heart').setAttribute('aria-label','收藏 '+id);
+    $('#zoom .heart').setAttribute('aria-label',t('收藏 {0}',id));
     pressed($('#zoom .heart'),liked.has(i));
     $('#prev').disabled=$('#next').disabled=visible().length===1;
     if (!zoom.open) zoom.showModal();
@@ -261,9 +261,11 @@ function client(storageKey,views) {
     start=undefined;
   };
   const primary=$('form select'), manual=$('[readonly]'), status=$('output');
-  $('form').oninput=()=>{ manual.hidden=true; status.value=''; };
+  const quantity=$('form input');
+  quantity.oninvalid=()=>quantity.setCustomValidity(t('请输入大于零的整数'));
+  $('form').oninput=()=>{ quantity.setCustomValidity(''); manual.hidden=true; status.value=''; };
   $('#send').onclick=()=>{
-    $('#feedback strong').textContent='反馈 · '+numbers().join('、');
+    $('#feedback strong').textContent=t('反馈')+' · '+numbers().join(t('、'));
     const old=primary.value;
     primary.length=1;
     for (const i of liked) primary.add(new Option(items[i].id,items[i].id));
@@ -276,7 +278,7 @@ function client(storageKey,views) {
     e.preventDefault();
     const data={schema:'logo-selection/1',brand:$('h1').textContent,
       selected:selected(),primary:primary.value||null,
-      count:$('[type=number]').valueAsNumber||null,note:$('form textarea').value};
+      count:quantity.valueAsNumber||null,note:$('form textarea').value};
     if (e.submitter===$('#save')) {
       const link=document.createElement('a');
       link.download='selection.json';
@@ -286,20 +288,37 @@ function client(storageKey,views) {
       return;
     }
     const {brand,count,note}=data;
-    const request=[data.primary && '以 '+data.primary+' 为主方向',count && '再生成 '+count+' 稿'].filter(Boolean);
+    const en=window.logoLocale.lang==='en';
+    const ids=en && Intl.ListFormat?new Intl.ListFormat('en').format(numbers()):numbers().join(t('、'));
+    const request=[];
+    if (data.primary) request.push(t('以 {0} 为主方向',data.primary));
+    if (count) request.push(count===1?t('再生成 1 稿'):t('再生成 {0} 稿',count));
+    const parts=[t('{0} 保留 {1}。',brand,ids)];
+    if (request.length) parts.push(request.join(t('，'))+t('。'));
     const comment=note.trim();
-    const text=brand+' 保留 '+numbers().join('、')+'。'
-      +(request.length?request.join('，')+'。':'')
-      +comment+(comment && !/[。！？.!?…]$/.test(comment)?'。':'');
+    if (comment) parts.push(comment+(/[。！？.!?…]$/.test(comment)?'':t('。')));
+    const text=parts.join(en?' ':'');
     try {
       await navigator.clipboard.writeText(text);
-      status.value='已复制';
+      status.value=t('已复制');
     } catch {
       manual.hidden=false; manual.value=text; manual.focus(); manual.select();
-      status.value='请手动复制';
+      status.value=t('请手动复制');
     }
   };
-  update();
+  function localizeCards() {
+    cards.forEach((card,i)=>{
+      const {id,title}=items[i];
+      card.querySelector('.open').setAttribute('aria-label',t('放大 {0} {1}',id,title));
+      card.querySelector('.heart').setAttribute('aria-label',t('收藏 {0}',id));
+      card.querySelector('input').setAttribute('aria-label',t('对比 {0}',id));
+    });
+    if (views) refresh();
+    if (zoom.open) show(current);
+    update();
+  }
+  onChange(localizeCards);
+  localizeCards();
 }
 const css = `
 [hidden]{display:none!important}
@@ -312,6 +331,8 @@ button{-webkit-tap-highlight-color:transparent;font:inherit;color:inherit;paddin
 button:disabled{opacity:.38;cursor:default}
 nav button[aria-pressed=true]:not(.heart),#copy,#send{background:var(--ink);color:var(--paper)}
 header nav+nav{border-left:1px solid var(--line);padding-left:18px}
+header nav{white-space:nowrap}
+header #languageToggle{margin-left:8px}
 main{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:0}
 article{position:relative;background:var(--stage);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .open{display:grid;place-items:center;width:100%;height:clamp(250px,21vw,380px);padding:20px 0 36px;border-radius:0;cursor:zoom-in}
@@ -337,6 +358,8 @@ dialog nav{justify-content:space-between}
 #zoom img{width:85%;margin:auto;height:calc(100% - 96px);touch-action:pan-y}
 #zoom nav:last-child{justify-content:center;font-size:24px}
 form label{justify-content:space-between;margin:16px 0}
+form input{min-width:0}
+form label select{flex-shrink:0}
 textarea,select,input{font:inherit;padding:8px;border:1px solid var(--line);background:transparent;color:inherit;max-width:72%}
 textarea{width:100%;resize:vertical}
 textarea[readonly]{max-width:none}
@@ -350,10 +373,18 @@ output:empty{display:none}
 .focused .open img{max-height:min(40vh,22vw)}
 }
 @media(max-width:950px){main{grid-template-columns:repeat(min(3,var(--columns)),minmax(0,1fr))}}
+@media(min-width:721px) and (max-width:950px){
+header{gap:12px;padding-inline:16px}
+header nav+nav{padding-left:10px}
+header nav button{padding:0 9px}
+}
 @media(max-width:720px){
 header{flex-wrap:wrap;gap:6px;padding:10px 14px}
+header #languageToggle{margin-left:0}
+header nav:first-of-type{margin-left:auto}
+header nav+nav{padding:0;border:none;width:100%;justify-content:space-between;gap:2px}
 header nav:first-of-type button{padding:0 9px}
-header nav+nav{padding:0;border:none;width:100%;justify-content:space-between}
+header nav+nav button{padding:0 8px}
 button{padding:0 12px}
 input,select,textarea{font-size:16px}
 main{grid-template-columns:repeat(min(2,var(--columns)),minmax(0,1fr))}
@@ -365,6 +396,14 @@ main{grid-template-columns:repeat(min(2,var(--columns)),minmax(0,1fr))}
 footer{inset:auto 2px 0 14px}
 }
 .sets header select{border:none;font:inherit;cursor:pointer}
+@media(max-width:370px){
+header{padding-inline:10px}
+header nav+nav{font-size:clamp(12px,3.75vw,13px)}
+.sets header select{padding-inline:3px}
+header nav+nav button,header nav:first-of-type button{padding-inline:5px}
+#feedback{padding:16px}
+form button{padding-inline:8px}
+}
 .sets .open{position:relative}
 .sets .open img{width:78%;height:100%;max-height:60%;transform:none}
 .sets .open[data-view=overview] .symbol{position:absolute;top:16px;left:18px;width:30px;height:30px}

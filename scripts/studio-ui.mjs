@@ -1,5 +1,7 @@
 // Shared Gallery Monograph (方向 01 · 美术馆画册) design system — zero external dependencies.
 
+import {languageButton} from './i18n.mjs';
+
 export const esc = s => String(s ?? '')
   .replaceAll('&', '&amp;')
   .replaceAll('<', '&lt;')
@@ -10,7 +12,7 @@ export const esc = s => String(s ?? '')
 // Proposal identity comes from the source. Package order only identifies files.
 export const proposalId = name => /^(\d{2,}[a-z]*)-/.exec(name)?.[1];
 
-export function artworkLabels(brand, records) {
+export function artworkLabels(brand, records, asset = '资产') {
   const labels = records.map(record => {
     const id = proposalId(record.source ?? record.name);
     const prefix = brand + ' / ';
@@ -23,7 +25,7 @@ export function artworkLabels(brand, records) {
     seen.add(label);
   }
   return labels.map((label, i) => duplicates.has(label)
-    ? label + ' · 资产 ' + (records[i].number ?? String(i+1).padStart(2, '0')) : label);
+    ? label + ' · ' + asset + ' ' + (records[i].number ?? String(i+1).padStart(2, '0')) : label);
 }
 
 export const ICONS = {
@@ -692,8 +694,8 @@ export const STUDIO_CSS = TOKENS_CSS + `
 .spec-item strong { font-family: var(--font-mono); font-weight: 500; color: var(--ink); text-align: right; }
 
 .kbd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; font-size: 12px; color: var(--muted); }
-.kbd-row { display: flex; justify-content: space-between; }
-.kbd-key { font-family: var(--font-mono); color: var(--ink); }
+.kbd-row { display: flex; justify-content: space-between; gap:6px; }
+.kbd-key { white-space:nowrap; font-family: var(--font-mono); color: var(--ink); }
 
 /* ── Fullscreen Lightbox ── */
 .lightbox {
@@ -747,9 +749,12 @@ export const STUDIO_CSS = TOKENS_CSS + `
   .overview-wall, .overview-wall.is-three { grid-template-columns: 1fr; }
 }
 
+@media (max-width: 680px) {
+  .nav-links a.nav-link { display: none; }
+  .topbar-inner,.nav-links {gap:10px}
+}
 @media (max-width: 520px) {
   .topbar { height: 44px; }
-  .nav-links a.nav-link { display: none; }
   .hero-wall { min-height: auto; padding-top: 20px; padding-bottom: 24px; gap: 28px; }
   .hero-stage { padding-block: 8px; min-height: 180px; }
   .hero-logo-frame { height: clamp(140px, 28vh, 210px); padding: 4px 0; }
@@ -790,7 +795,7 @@ section {scroll-margin-top:52px}
 .asset-tools .archive-button {background:var(--ink);color:var(--paper);text-decoration:none}
 [data-bg="dark"] .archive-button {background:var(--paper);color:var(--ink)}
 .asset-tools a {text-decoration:underline;text-underline-offset:5px}
-.delivery-label,.hero-caption-note,.cat-item,.compare-plate-title {overflow-wrap:anywhere}
+.lockup-row-title,.spec-item strong,.delivery-label,.hero-caption-note,.cat-item,.compare-plate-title {overflow-wrap:anywhere}
 
 .clearspace-box img {max-width:none;max-height:none}
 .clearspace-diagram {margin-top:22px}
@@ -824,6 +829,12 @@ section {scroll-margin-top:52px}
 
  .brand-mark-text {max-width:34vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+@media(max-width:420px){
+  #btnOpenToolbox {min-width:30px;min-height:36px;justify-content:center}
+  #btnOpenToolbox span {display:none}
+  .nav-links {gap:8px}
+  .kbd-grid {grid-template-columns:1fr}
+}
 @media print {
   @page { margin: 14mm 16mm; }
   html, body { background: #FFFFFF !important; color: #111110 !important; }
@@ -834,12 +845,12 @@ section {scroll-margin-top:52px}
 }
 `;
 
-export function renderTopbar({ brand, links = [], hasToolbox = true }) {
-  const nav = links.map(l => `<a href="${esc(l.href)}" class="nav-link">${esc(l.label)}</a>`).join('');
+export function renderTopbar({ brand, links = [], hasToolbox = true, translateBrand = false }) {
+  const nav = links.map(l => `<a href="${esc(l.href)}" class="nav-link" data-i18n>${esc(l.label)}</a>`).join('');
   const toolBtn = hasToolbox
-    ? `<button type="button" class="nav-link" id="btnOpenToolbox" aria-expanded="false" aria-controls="studioDrawer">${ICONS.sliders}<span>工具</span></button>`
+    ? `<button type="button" class="nav-link" id="btnOpenToolbox" data-i18n-attrs="aria-label" aria-label="工具" aria-expanded="false" aria-controls="studioDrawer">${ICONS.sliders}<span data-i18n>工具</span></button>`
     : '';
-  return `<header class="topbar"><div class="wrap topbar-inner"><a href="#top" class="brand-mark-text">${esc(brand)}</a><nav class="nav-links" aria-label="画册导航">${nav}${toolBtn}</nav></div></header>`;
+  return `<header class="topbar"><div class="wrap topbar-inner"><a href="#top" class="brand-mark-text"${translateBrand ? ' data-i18n' : ''}>${esc(brand)}</a><nav class="nav-links" data-i18n-attrs="aria-label" aria-label="画册导航">${nav}${toolBtn}${languageButton}</nav></div></header>`;
 }
 
 export function renderToolboxDrawer({
@@ -856,68 +867,68 @@ export function renderToolboxDrawer({
 } = {}) {
   const inkBlock = hasInk ? `
     <div class="drawer-group">
-      <div class="drawer-group-label">标志颜色 (I)</div>
+      <div class="drawer-group-label" data-i18n>标志颜色 (I)</div>
       <div class="drawer-options" id="inkControls">
-        <button type="button" class="drawer-opt" data-ink="original" aria-pressed="true">原色</button>
-        <button type="button" class="drawer-opt" data-ink="black" aria-pressed="false">纯黑</button>
-        <button type="button" class="drawer-opt" data-ink="white" aria-pressed="false">反白</button>
+        <button type="button" class="drawer-opt" data-ink="original" aria-pressed="true" data-i18n>原色</button>
+        <button type="button" class="drawer-opt" data-ink="black" aria-pressed="false" data-i18n>纯黑</button>
+        <button type="button" class="drawer-opt" data-ink="white" aria-pressed="false" data-i18n>反白</button>
       </div>
     </div>` : '';
-  const guidesBtn = hasGuides ? `<button type="button" class="drawer-opt" id="btnGuides" aria-pressed="false">安全参考线 (G)</button>` : '';
-  const cssBtn = hasCssDownload ? `<button type="button" class="drawer-opt" id="btnDownloadCss">下载 colors.css</button>` : '';
-  const kbdRows = shortcuts.map(([label, key]) => `<div class="kbd-row"><span>${esc(label)}</span><span class="kbd-key">${esc(key)}</span></div>`).join('');
+  const guidesBtn = hasGuides ? `<button type="button" class="drawer-opt" id="btnGuides" aria-pressed="false" data-i18n>安全参考线 (G)</button>` : '';
+  const cssBtn = hasCssDownload ? `<button type="button" class="drawer-opt" id="btnDownloadCss" data-i18n>下载 colors.css</button>` : '';
+  const kbdRows = shortcuts.map(([label, key]) => `<div class="kbd-row"><span data-i18n>${esc(label)}</span><span class="kbd-key">${esc(key)}</span></div>`).join('');
 
   return `<div class="drawer-backdrop" id="drawerBackdrop"></div>
-<aside class="studio-drawer" id="studioDrawer" aria-hidden="true" aria-label="工具">
+<aside class="studio-drawer" id="studioDrawer" aria-hidden="true" data-i18n-attrs="aria-label" aria-label="工具">
   <div>
     <div class="drawer-head">
-      <span class="drawer-title">工具</span>
-      <button type="button" class="text-action" id="btnCloseToolbox">关闭</button>
+      <span class="drawer-title" data-i18n>工具</span>
+      <button type="button" class="text-action" id="btnCloseToolbox" data-i18n>关闭</button>
     </div>
     <div class="drawer-group">
-      <div class="drawer-group-label">底色 (B)</div>
+      <div class="drawer-group-label" data-i18n>底色 (B)</div>
       <div class="drawer-options" id="bgControls">
-        <button type="button" class="drawer-opt" data-bg="light" aria-pressed="true">浅色</button>
-        <button type="button" class="drawer-opt" data-bg="dark" aria-pressed="false">深色</button>
-        <button type="button" class="drawer-opt" data-bg="gray" aria-pressed="false">灰色</button>
+        <button type="button" class="drawer-opt" data-bg="light" aria-pressed="true" data-i18n>浅色</button>
+        <button type="button" class="drawer-opt" data-bg="dark" aria-pressed="false" data-i18n>深色</button>
+        <button type="button" class="drawer-opt" data-bg="gray" aria-pressed="false" data-i18n>灰色</button>
       </div>
     </div>
     ${inkBlock}
     <div class="drawer-group">
-      <div class="drawer-group-label">视图与输出</div>
+      <div class="drawer-group-label" data-i18n>视图与输出</div>
       <div class="drawer-options">
         ${guidesBtn}
-        <button type="button" class="drawer-opt" id="btnLightbox">全屏灯箱 (F)</button>
-        <button type="button" class="drawer-opt" id="btnPrint">打印 / PDF (P)</button>
+        <button type="button" class="drawer-opt" id="btnLightbox" data-i18n>全屏灯箱 (F)</button>
+        <button type="button" class="drawer-opt" id="btnPrint" data-i18n>打印 / PDF (P)</button>
         ${cssBtn}
       </div>
     </div>
     <div class="drawer-group">
-      <div class="drawer-group-label">${esc(specsTitle)}</div>
+      <div class="drawer-group-label" data-i18n>${esc(specsTitle)}</div>
       <div class="spec-list" id="drawerSpecList"></div>
       <p id="workDescription" hidden></p>
     </div>
   </div>
   <div>
-    <div class="drawer-group-label">键盘快捷键</div>
+    <div class="drawer-group-label" data-i18n>键盘快捷键</div>
     <div class="kbd-grid">${kbdRows}</div>
   </div>
 </aside>`;
 }
 
 export function renderLightbox({ hasInk = true } = {}) {
-  const inkBtn = hasInk ? `<button type="button" class="text-action" id="lbInkBtn">切换墨色</button>` : '';
-  return `<div class="lightbox" id="lightbox" data-bg="dark" aria-hidden="true" role="dialog" aria-label="全屏灯箱">
+  const inkBtn = hasInk ? `<button type="button" class="text-action" id="lbInkBtn" data-i18n>切换墨色</button>` : '';
+  return `<div class="lightbox" id="lightbox" data-bg="dark" aria-hidden="true" role="dialog" data-i18n-attrs="aria-label" aria-label="全屏灯箱">
   <div class="lb-bar">
     <span id="lbTitle"></span>
     <div class="lb-actions">
-      <button type="button" class="text-action" id="lbFullscreen">全屏</button>
-      <button type="button" class="text-action" id="lbBgBtn">切换底色</button>
+      <button type="button" class="text-action" id="lbFullscreen" data-i18n>全屏</button>
+      <button type="button" class="text-action" id="lbBgBtn" data-i18n>切换底色</button>
       ${inkBtn}
-      <button type="button" class="text-action" id="lbZoomOut">缩小</button>
+      <button type="button" class="text-action" id="lbZoomOut" data-i18n>缩小</button>
       <span class="mono" id="lbZoomVal">100%</span>
-      <button type="button" class="text-action" id="lbZoomIn">放大</button>
-      <button type="button" class="text-action" id="lbClose">关闭 (Esc)</button>
+      <button type="button" class="text-action" id="lbZoomIn" data-i18n>放大</button>
+      <button type="button" class="text-action" id="lbClose" data-i18n>关闭 (Esc)</button>
     </div>
   </div>
   <div class="lb-stage">
@@ -932,6 +943,8 @@ export function renderLightbox({ hasInk = true } = {}) {
 }
 
 export const STUDIO_CLIENT_JS = `
+  const {t, onChange} = window.logoLocale;
+  const escHtml = ${esc};
   const $ = sel => document.querySelector(sel);
   const $$ = sel => [...document.querySelectorAll(sel)];
   function showDescription(text) {
@@ -957,11 +970,13 @@ export const STUDIO_CLIENT_JS = `
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await $("#lightbox").requestFullscreen();
-    } catch { showToast("浏览器未允许全屏"); }
+    } catch { showToast(t("浏览器未允许全屏")); }
   });
-  document.addEventListener("fullscreenchange", () => {
-    fullscreen.textContent = document.fullscreenElement ? "退出全屏" : "全屏";
-  });
+  function syncFullscreen() {
+    fullscreen.textContent = t(document.fullscreenElement ? "退出全屏" : "全屏");
+  }
+  document.addEventListener("fullscreenchange", syncFullscreen);
+  onChange(syncFullscreen);
   function closeFullscreen() {
     if (document.fullscreenElement === $("#lightbox")) document.exitFullscreen();
   }
@@ -1027,7 +1042,9 @@ export const STUDIO_CLIENT_JS = `
         const button = document.createElement("button");
         button.type = "button";
         button.textContent = value;
-        button.setAttribute("aria-label", "复制 " + value);
+        const syncLabel = () => button.setAttribute("aria-label", t("复制 {0}", value));
+        syncLabel();
+        onChange(syncLabel);
         button.addEventListener("click", () => copyText(value, value));
         row.append(button);
       }
@@ -1067,10 +1084,10 @@ export const STUDIO_CLIENT_JS = `
         ta.remove();
         if (!copied) throw Error("Clipboard unavailable");
       }
-      showToast("已复制 " + label);
+      showToast(t("已复制 {0}", label));
       return true;
     } catch {
-      showToast("复制失败");
+      showToast(t("复制失败"));
       return false;
     }
   }
@@ -1099,10 +1116,11 @@ export const STUDIO_CLIENT_JS = `
       canvas.height = h;
       canvas.getContext("2d").drawImage(img, 0, 0, w, h);
       canvas.toBlob(blob => {
-        if (!blob) return showToast("PNG 导出失败");
-        triggerDownload(blob, filename, "已导出 " + w + "×" + h + " PNG");
+        if (!blob) return showToast(t("PNG 导出失败"));
+        triggerDownload(blob, filename, t("已导出 {0}×{1} PNG", w, h));
       }, "image/png");
     };
+    img.onerror = () => showToast(t("PNG 导出失败"));
     img.src = dataUri;
   }
 

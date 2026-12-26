@@ -10,7 +10,7 @@ const browser=await chromium.launch({channel:'chrome'});
 try {
   for(const width of [1440,390]) {
     const mobile=width===390;
-    const page=await browser.newPage({offline:true,viewport:{width,height:mobile?844:900},isMobile:mobile,hasTouch:mobile});
+    const page=await browser.newPage({locale:'zh-CN',offline:true,viewport:{width,height:mobile?844:900},isMobile:mobile,hasTouch:mobile});
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.setDefaultTimeout(3000);

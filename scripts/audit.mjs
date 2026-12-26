@@ -1,3 +1,5 @@
+import {localize, languageButton, normalizeLanguage, translator} from './i18n.mjs';
+import messages from './locales/audit.mjs';
 import {dependency} from './svg.mjs';
 import {TOKENS_CSS} from './studio-ui.mjs';
 
@@ -120,15 +122,30 @@ async function inspect(master) {
   return {metrics,monoPng,silhouette};
 }
 
-function findings(mark,metrics,small,base) {
+// Store alternate wording outside the exported JSON schema.
+const alternatives = new WeakMap();
+export function translatedFinding(note,lang) {
+  return alternatives.get(note)?.[lang] ?? note;
+}
+
+function findings(mark,metrics,small,base,lang) {
   const notes = [];
-  const add = (code,label,detail,action,rows=[]) =>
-    notes.push({code,label,detail,action,sizes:rows.map(s=>s.side)});
+  const add = (code,label,detail,action,rows=[]) => {
+    const format = locale => {
+      const t = translator(locale,messages);
+      return {code,label:t(label),detail:typeof detail === 'function' ? detail(t,locale) : t(detail),
+        action:t(action),sizes:rows.map(s=>s.side)};
+    };
+    const versions = {zh:format('zh'), en:format('en')};
+    const note = lang === 'zh' ? versions.zh : versions.en;
+    alternatives.set(note,versions);
+    notes.push(note);
+  };
   const change = (code,label,key,select,action) => {
     const rows = small.filter(select);
     if (!rows.length) return;
     const noun = key==='holes' ? '封闭孔洞' : '独立墨面';
-    add(code,label,'512 px 时有 '+base[key]+' 个'+noun+'。'+rows.map(s=>s.side+' px 时有 '+s[key]+' 个').join('，')+'。',action,rows);
+    add(code,label,t=>t(noun)+' · '+[base,...rows].map(s=>s.side+' px → '+s[key]).join(' / '),action,rows);
   };
   const empty = small.filter(s=>!s.components);
   if (empty.length) add('faint','轮廓过淡','这些尺寸没有像素达到参照图最高不透明度的一半。',
@@ -142,30 +159,31 @@ function findings(mark,metrics,small,base) {
   change('break','细笔画可能断开','components',s=>s.components>base.components,
     '检查连接处，略加粗细线，或为小图标简化转折。');
   const fine = small.filter(s=>s.fineInkPct>=8);
-  if (fine.length) add('fine','局部笔画偏细',fine.map(s=>s.side+' px 下约 '+s.fineInkPct+'%').join('，')+
-    ' 的墨面估计窄于 1 px，尖角也可能计入。','检查最细的笔画和尖端。横排字标可在小尺寸换用独立图标。',fine);
+  if (fine.length) add('fine','局部笔画偏细',t=>t('细线占比估计为 {0}，包括部分尖角。',fine.map(s=>s.side+' px → '+s.fineInkPct+'%').join(' / ')),'检查最细的笔画和尖端。横排字标可在小尺寸换用独立图标。',fine);
   const {margins,centerOffsetPct,internalEdges,peakAlpha} = metrics;
   if (internalEdges>=Math.max(4,Math.ceil(Math.min(base.width,base.height)*.03)))
-    add('color','转单色后色块可能合并','检测到 '+internalEdges+' 对相邻像素在相近不透明度下有明显色差。',
+    add('color','转单色后色块可能合并',t=>t('检测到 {0} 对相邻像素在相近不透明度下有明显色差。',internalEdges),
       '对照单色预览。如关键边界消失，可挖出透明间隙，或为单色版单独绘制轮廓。');
   else if (metrics.colorSpan>=48)
     add('tones','单色版会失去色彩层次','墨面中有明显的色彩变化，统一墨色后会消失。',
       '对照单色预览，确认不靠颜色也能辨认各部分。');
   if (margins.some((m,i)=>m/(i%2 ? base.height : base.width)<.02))
     add('edge',margins.includes(0) ? '墨面碰到画布边缘' : '边缘留白较少',
-      '左、上、右、下留白分别为 '+margins.join('、')+' px。','放大查看描边端点和尖角。有意满版的底板可保留。');
+      t=>t('左、上、右、下留白分别为 {0} px。',margins.join(' / ')),'放大查看描边端点和尖角。有意满版的底板可保留。');
   if (centerOffsetPct.some(v=>Math.abs(v)>=8))
-    add('center','墨面重心偏离画布中心',offsetLabel(centerOffsetPct)+'。按不透明度加权，未计入色彩和语义。',
+    add('center','墨面重心偏离画布中心',(t,locale)=>t('{0}。按不透明度加权，未计入色彩和语义。',offsetLabel(centerOffsetPct,locale)),
       '放回目标容器观察平衡。若需要居中，先微调留白，再看实尺寸图。');
-  if (peakAlpha<128) add('opacity','整体较透明','512 px 图中最大不透明度为 '+round(100*peakAlpha/255)+'%。',
+  if (peakAlpha<128) add('opacity','整体较透明',t=>t('512 px 图中最大不透明度为 {0}%。',round(100*peakAlpha/255)),
     '在实际背景下核对对比度。半透明叠色会影响孔洞和笔画估计。');
   if (mark.warnings.some(s=>/live text|font/i.test(s))) add('font','字标依赖字体',
     'SVG 含文字元素，其他设备可能替换字体。','核对字距和字形。保留可编辑文字稿，跨设备交付时另存转曲版。');
   return notes;
 }
 
-function offsetLabel([x,y]) {
-  return [(x<0?'左移 ':x>0?'右移 ':'水平 ')+Math.abs(x)+'%',(y<0?'上移 ':y>0?'下移 ':'垂直 ')+Math.abs(y)+'%'].join('，');
+function offsetLabel([x,y],lang) {
+  const t=translator(lang,messages);
+  const pos=(n,dir)=>lang==='zh' ? dir+' '+Math.abs(n)+'%' : Math.abs(n)+'% '+t(dir);
+  return [pos(x,x<0?'左移':x>0?'右移':'水平'),pos(y,y<0?'上移':y>0?'下移':'垂直')].join(' / ');
 }
 function overlap(a,b) {
   let intersection=0, union=0;
@@ -176,7 +194,8 @@ function overlap(a,b) {
   return union ? round(intersection/union*100) : null;
 }
 
-export async function audit(marks,sizes=defaultSizes) {
+export async function audit(marks,sizes=defaultSizes,lang='zh') {
+  lang = normalizeLanguage(lang);
   const results = [], comparisons = [], shapes = [];
   for (const mark of marks) {
     try {
@@ -188,7 +207,7 @@ export async function audit(marks,sizes=defaultSizes) {
         const {stats} = await sample(mark,side,master.threshold);
         small.push({...stats,fineInkPct:ratios[i]});
       }
-      const notes = findings(mark,metrics,small,master.stats);
+      const notes = findings(mark,metrics,small,master.stats,lang);
       results.push({name:mark.name,title:mark.title,samples:[...small,master.stats],monoPng,metrics,findings:notes});
       shapes.push(silhouette);
     } catch (e) { throw Error(mark.name+': '+e.message); }
@@ -204,37 +223,43 @@ export async function audit(marks,sizes=defaultSizes) {
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
   .replaceAll('"','&quot;').replaceAll("'","&#39;");
 const idx = i => String(i+1).padStart(2,'0');
-const pic = (url,alt) => '<img alt="'+esc(alt)+'" src="'+esc(url)+'">';
+const pic = (url,alt,ui=true) => '<img '+(ui?'data-i18n-attrs="alt" ':'')+'alt="'+esc(alt)+'" src="'+esc(url)+'">';
 const pct = n => n===null ? '—' : n+'%';
 
-function markPanel(mark,i) {
+function markPanel(mark,i,copy) {
+  const pair=(zh,en)=>{ copy[zh]=en; return zh; };
+  const offset=metrics=>pair(offsetLabel(metrics,'zh'),offsetLabel(metrics,'en'));
   const {samples,metrics,findings} = mark;
   const base = samples.at(-1), small = samples.slice(0,-1);
   const stage = (src,label,dark=false) =>
-    `<figure><div class="stage${dark?' is-dark':''}">${pic(src,label)}</div><figcaption>${label}</figcaption></figure>`;
-  const zoom = small.map(s=>`<figure><div class="stage">${pic(s.png,s.side+' px 放大图')}</div>
+    `<figure><div class="stage${dark?' is-dark':''}">${pic(src,label)}</div><figcaption data-i18n>${label}</figcaption></figure>`;
+  const zoom = small.map(s=>`<figure><div class="stage">${pic(s.png,pair(s.side+' px 放大图',s.side+' px detail'))}</div>
     <figcaption>${s.width} × ${s.height} px</figcaption></figure>`).join('');
   const rows = small.map(s=>`<tr><th scope="row">${s.width}×${s.height}</th>
     <td><div class="pair"><span>${pic(s.png,'浅底')}</span><span class="is-dark">${pic(s.png,'深底')}</span></div></td>
     <td>${s.components}</td><td>${s.holes}</td><td>${pct(s.fineInkPct)}</td></tr>`).join('');
-  const notes = findings.map(f=>`<li><h4>${esc(f.label)}${f.sizes.length ? '<small>'+f.sizes.join(' / ')+' px</small>' : ''}</h4>
-    <p>${esc(f.detail)}</p><p class="action">${esc(f.action)}</p></li>`).join('');
+  const notes = findings.map(f=>{
+    const zh=translatedFinding(f,'zh'), en=translatedFinding(f,'en');
+    const text=k=>esc(pair(zh[k],en[k]));
+    return `<li><h4 data-i18n>${text('label')}${f.sizes.length ? '<small>'+f.sizes.join(' / ')+' px</small>' : ''}</h4>
+    <p data-i18n>${text('detail')}</p><p class="action" data-i18n>${text('action')}</p></li>`;
+  }).join('');
   return `<article id="mark-${i}" class="audit-article${findings.length ? ' has-findings' : ''}">
     <div class="article-head">
       <div><span class="mono idx-num">${idx(i)}</span><h2>${esc(mark.title)}</h2></div>
-      <span class="mono muted-meta">${esc(mark.name)} · ${findings.length ? findings.length + ' 项复核' : '无异常提示'}</span>
+      <span class="mono muted-meta">${esc(mark.name)} · <span data-i18n>${findings.length ? pair(findings.length+' 项复核','Flagged · '+findings.length) : '无异常提示'}</span></span>
     </div>
     <div class="grid">${stage(base.png,'原色 · 浅底')}${stage(base.png,'原色 · 深底',true)}${stage(mark.monoPng,'单色 · 保留透明度')}</div>
     <div class="metrics">
-      <div><span>参照图 · ${base.width} × ${base.height} px</span><strong>${base.components} 块墨面 · ${base.holes} 个孔洞</strong></div>
-      <div><span>留白 · 左 / 上 / 右 / 下</span><strong>${metrics.margins.join(' / ')} px</strong></div>
-      <div><span>墨面重心 · 相对画布</span><strong>${offsetLabel(metrics.centerOffsetPct)}</strong></div>
+      <div><span><b data-i18n>参照图</b> · ${base.width} × ${base.height} px</span><strong data-i18n>${pair(base.components+' 块墨面 · '+base.holes+' 个孔洞','Shapes '+base.components+' · Holes '+base.holes)}</strong></div>
+      <div><span data-i18n>留白 · 左 / 上 / 右 / 下</span><strong>${metrics.margins.join(' / ')} px</strong></div>
+      <div><span data-i18n>墨面重心 · 相对画布</span><strong data-i18n>${offset(metrics.centerOffsetPct)}</strong></div>
     </div>
-    <section class="analysis"><div><h3>实尺寸对照</h3>
-      <div class="table-wrap"><table><thead><tr><th>像素</th><th>浅 / 深</th><th>墨面</th><th>孔洞</th><th>细线</th></tr></thead>
+    <section class="analysis"><div><h3 data-i18n>实尺寸对照</h3>
+      <div class="table-wrap"><table><thead><tr><th data-i18n>像素</th><th data-i18n>浅 / 深</th><th data-i18n>墨面</th><th data-i18n>孔洞</th><th data-i18n>细线</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
-      <details open><summary>像素级放大检视</summary><div class="zoom">${zoom}</div></details></div>
-      <div><h3>建议复核 <small>${findings.length} 项</small></h3>${notes?'<ul>'+notes+'</ul>':'<p class="muted-note">未发现异常</p>'}</div>
+      <details open><summary data-i18n>像素级放大检视</summary><div class="zoom">${zoom}</div></details></div>
+      <div><h3 data-i18n>建议复核 <small>${findings.length}</small></h3>${notes?'<ul>'+notes+'</ul>':'<p class="muted-note" data-i18n>未发现异常</p>'}</div>
     </section></article>`;
 }
 
@@ -242,15 +267,17 @@ function comparePanel(marks,comparisons) {
   if (!comparisons.length) return '';
   const link = i=>`<a href="#mark-${i}">${idx(i)}　${esc(marks[i].title)}</a>`;
   return `<section class="compare">
-  <h2>轮廓重叠程度</h2>
+  <h2 data-i18n>轮廓重叠程度</h2>
 
-  <div class="table-wrap"><table><thead><tr><th>方案</th><th>对照</th><th>交并比</th><th>观察</th></tr></thead>
+  <div class="table-wrap"><table><thead><tr><th data-i18n>方案</th><th data-i18n>对照</th><th data-i18n>交并比</th><th data-i18n>观察</th></tr></thead>
   <tbody>${comparisons.map(c=>`<tr><td>${link(c.left)}</td><td>${link(c.right)}</td>
-    <td class="mono">${pct(c.iouPct)}</td><td>${c.similar?'<strong>轮廓相近</strong>':'—'}</td></tr>`).join('')}</tbody></table></div>
-  <p class="muted-note">该比较仅涵盖本次输入，无法判断商标近似性或原创性。</p></section>`;
+    <td class="mono">${pct(c.iouPct)}</td><td>${c.similar?'<strong data-i18n>轮廓相近</strong>':'—'}</td></tr>`).join('')}</tbody></table></div>
+  <p class="muted-note" data-i18n>该比较仅涵盖本次输入，无法判断商标近似性或原创性。</p></section>`;
 }
 
 const styles = TOKENS_CSS + `
+.audit-head{display:flex;align-items:baseline;justify-content:space-between}
+.audit-article,.compare{overflow-wrap:anywhere}
 .audit-hero{padding-block:clamp(32px,5vw,64px);border-bottom:1px solid var(--hairline)}
 .audit-hero h1{margin:0 0 12px;font-family:var(--font-display);font-size:clamp(26px,3.6vw,44px);font-weight:500;letter-spacing:-.025em;line-height:1.15}
 .lead-p{margin:0;color:var(--muted);max-width:62ch}
@@ -294,7 +321,7 @@ figure{margin:0}
 .metrics span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 .metrics strong{font-family:var(--font-mono);font-size:14px;font-weight:500}
 .analysis{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
-.table-wrap{width:100%;overflow-x:hidden}
+.table-wrap{width:100%;overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{text-align:center;border-bottom:1px solid var(--hairline);padding:10px 4px}
 thead th{font-size:11px;letter-spacing:.04em;color:var(--muted);font-weight:500}
@@ -313,13 +340,17 @@ li p{margin:3px 0;font-size:13px;color:var(--muted)}
 .action{color:var(--ink)}
 strong{font-weight:600}
 .compare table{margin:16px 0}
+.compare .mono,.analysis th[scope=row],.analysis td{white-space:nowrap}
+.compare th:nth-child(3),.compare td:nth-child(3){padding-inline:6px}
+@media(max-width:520px){.compare th:last-child{width:23%}}
 footer{border-bottom:0}
 footer h3{font-size:14px;margin-bottom:10px}
 footer p{margin:6px 0;font-size:12px;color:var(--muted);max-width:74ch}
 @media(max-width:860px){.analysis{grid-template-columns:1fr}.grid,.metrics{grid-template-columns:1fr}}
 @media(max-width:520px){
   .pair span{width:34px;height:34px}
-  th,td{padding:8px 2px;font-size:12px}
+  th,td{padding:8px 2px;font-size:11px}
+  .table-wrap .pair{gap:2px}.pair span{width:28px;height:28px;padding:2px}
   .zoom{grid-template-columns:1fr 1fr}
 }
 @media print{
@@ -330,13 +361,14 @@ footer p{margin:6px 0;font-size:12px;color:var(--muted);max-width:74ch}
 }
 `;
 
-export function auditHtml(report) {
+export function auditHtml(report,lang='auto') {
+  const copy={...messages};
   const {marks,comparisons} = report;
   const lead = marks[0];
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+  return localize(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
-<title>光学尺度与细节检视</title><style>${styles}</style></head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src LOCALE_HASH">
+<title data-i18n>光学尺度与细节检视</title><style>${styles}</style></head>
 <body>
 
 <main class="wrap">
@@ -347,26 +379,26 @@ export function auditHtml(report) {
 <input class="sr-radio" type="radio" name="audit-flt" id="flt-warn">
 <section class="audit-hero">
 
-  <h1>标志检查</h1>
+  <div class="audit-head"><h1 data-i18n>标志检查</h1>${languageButton}</div>
 
-  ${lead ? `<div class="hero-showcase">${pic(lead.samples.at(-1).png, lead.title)}</div>` : ''}
+  ${lead ? `<div class="hero-showcase">${pic(lead.samples.at(-1).png, lead.title,false)}</div>` : ''}
 </section>
 <div class="controls-bar">
   <div class="ctrl-group">
-    <span class="ctrl-label">画布底色</span>
-    <label class="ctrl-opt" for="bg-light">浅色</label>
-    <label class="ctrl-opt" for="bg-dark">深色</label>
-    <label class="ctrl-opt" for="bg-gray">灰色</label>
+    <span class="ctrl-label" data-i18n>画布底色</span>
+    <label class="ctrl-opt" for="bg-light" data-i18n>浅色</label>
+    <label class="ctrl-opt" for="bg-dark" data-i18n>深色</label>
+    <label class="ctrl-opt" for="bg-gray" data-i18n>灰色</label>
   </div>
   <div class="ctrl-group">
-    <span class="ctrl-label">筛选</span>
-    <label class="ctrl-opt" for="flt-all">全部 (${marks.length})</label>
-    <label class="ctrl-opt" for="flt-warn">仅看需复核 (${marks.filter(m => m.findings.length > 0).length})</label>
+    <span class="ctrl-label" data-i18n>筛选</span>
+    <label class="ctrl-opt" for="flt-all"><span data-i18n>全部</span> (${marks.length})</label>
+    <label class="ctrl-opt" for="flt-warn"><span data-i18n>仅看需复核</span> (${marks.filter(m => m.findings.length > 0).length})</label>
   </div>
 </div>
-${comparePanel(marks,comparisons)}${marks.map(markPanel).join('')}
-<footer><details><summary>计算方法</summary>
-<p>每张样本均从原始矢量独立渲染。以参照图最高不透明度的一半为阈值，相邻或对角相接的像素视为同一块墨面，四向不通外部的空白计为孔洞。</p>
-<p>细线占比估计缩小后局部宽度不足 1 px 的墨面比例（尖角亦计入）；重心仅按不透明度加权；单色预览统一墨色并保留原有透明度。提示项用于辅助定位复核细节，刻意的不对称与满版底色请结合实际用途判断。</p>
-</details></footer></main></body></html>`;
+${comparePanel(marks,comparisons)}${marks.map((mark,i)=>markPanel(mark,i,copy)).join('')}
+<footer><details><summary data-i18n>计算方法</summary>
+<p data-i18n>每张样本均从原始矢量独立渲染。以参照图最高不透明度的一半为阈值，相邻或对角相接的像素视为同一块墨面，四向不通外部的空白计为孔洞。</p>
+<p data-i18n>细线占比估计缩小后局部宽度不足 1 px 的墨面比例（尖角亦计入）；重心仅按不透明度加权；单色预览统一墨色并保留原有透明度。提示项用于辅助定位复核细节，刻意的不对称与满版底色请结合实际用途判断。</p>
+</details></footer></main><script></script></body></html>`, {lang,messages:copy});
 }

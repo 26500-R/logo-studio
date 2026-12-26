@@ -9,7 +9,7 @@ const dir=process.argv[2];
 try {
   for(const width of [1440,390]){
     const mobile=width===390;
-    const p=await browser.newPage({offline:true,viewport:{width,height:mobile?844:900},hasTouch:mobile,isMobile:mobile});
+    const p=await browser.newPage({locale:'zh-CN',offline:true,viewport:{width,height:mobile?844:900},hasTouch:mobile,isMobile:mobile});
     p.setDefaultTimeout(3500);
     p.on('pageerror',e=>{throw e});
     const open=file=>p.goto(pathToFileURL(join(dir,file)).href);

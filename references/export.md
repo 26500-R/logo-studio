@@ -23,14 +23,20 @@ macOS 或 Linux 可尝试 `~/.cache/codex-runtimes/codex-primary-runtime/depende
 - 工具接受静态矢量子集。使用几何图元、路径、分组、渐变、局部引用、裁切或蒙版。支持 `text`，其显示取决于本地字体。指定 `fill`、`stroke` 等表现属性。外链、位图、样式表、内联 style、脚本、动画、滤镜及 DTD 不适用。对不兼容的稿件保留原件，按需求另存简化版本。
 - `png` 为每个输入按长边像素输出 `文件名-尺寸.png`，短边随 viewBox 等比取整。默认 1024，可选 1 至 4096。背景和透明度沿用源图，源图有底板时要先单独绘制透明版。为保护已有成稿，换目录或换版本名再导出。
 
+## 界面语言
+
+`select`、`board`、`gallery`、`guide`、`pack`、`audit` 和 `compare` 均接受 `--lang`。技能生成时按用户要求或对话语言显式传 `zh` 或 `en`。直接使用命令行时，省略参数等同 `auto`，中文浏览器显示简体中文，其余显示英文。语言标签可用 `zh-TW`、`en-US` 等形式，其他语言回退到英文。
+
+在 HTML 中点 **中 / EN** 即可离线切换。复制的反馈和浏览器打印跟随当前界面。命令行生成的 PDF、检查报告 JSON 和 ZIP 清单采用生成时的语言，自动模式下使用英文。品牌名、已有 SVG、备注、文件名和 JSON 字段名保持原样。
+
 ## 展示与交付
 
 ```sh
 node "<skill>/scripts/logo.mjs" board A.svg B.svg C.svg --out board.png --mono
-node "<skill>/scripts/logo.mjs" board A.svg B.svg C.svg --out board.html --title NOON
+node "<skill>/scripts/logo.mjs" board A.svg B.svg C.svg --lang zh --out board.html --title NOON
 node "<skill>/scripts/logo.mjs" gallery A.svg B.svg --title NOON --out preview.html
 node "<skill>/scripts/logo.mjs" guide word.svg symbol.svg --title NOON --out guide.html
-node "<skill>/scripts/logo.mjs" guide word.svg symbol.svg --title NOON --out guide.pdf
+node "<skill>/scripts/logo.mjs" guide word.svg symbol.svg --title NOON --lang en --out guide.pdf
 node "<skill>/scripts/logo.mjs" audit word.svg --sizes 80,120,240 --out check.html
 ```
 
@@ -45,8 +51,8 @@ node "<skill>/scripts/logo.mjs" audit word.svg --sizes 80,120,240 --out check.ht
 icon 可选，缺省用 symbol。用实际 HEX 主辅色、透明背景和转曲字标。点作品打开全套详情，点色值复制。清单和所列文件分别核验摘要。只需单件时仍可传编号 SVG，不能和清单混用。独立 HTML 可单独移动，保留源目录用于深化。
 
 ```sh
-node scripts/logo.mjs select 01-rise.json 02-echo.json --title NOON --out first.html
-node scripts/logo.mjs select 02-echo.json 02a-open.json 02b-tight.json --feedback selection.json --out second.html
+node scripts/logo.mjs select 01-rise.json 02-echo.json --lang zh --title NOON --out first.html
+node scripts/logo.mjs select 02-echo.json 02a-open.json 02b-tight.json --lang zh --feedback selection.json --out second.html
 node scripts/logo.mjs guide 02a-horizontal.svg 02a-symbol.svg 02a-word.svg 02a-stacked.svg --title NOON --out guide.html
 node scripts/logo.mjs pack 02a-horizontal.svg 02a-symbol.svg 02a-word.svg 02a-stacked.svg --title NOON --out final.zip
 ```

@@ -2,8 +2,11 @@
 import {readFileSync, mkdirSync, existsSync, writeFileSync, statSync} from 'node:fs';
 import {parseArgs} from 'node:util';
 import {dirname, extname, join, resolve} from 'node:path';
+import {normalizeLanguage} from './i18n.mjs';
+import {diagnostic} from './locales/cli.mjs';
 import {parseLogo, parseSvgBytes, dependency} from './svg.mjs';
 
+let language = 'auto';
 const usage = [
   'Logo Studio 3.0 · Codex bundled Node',
   '  method list|join,hand,...   (print research cards, no network)',
@@ -25,6 +28,7 @@ const usage = [
   '  gallery a.svg [b.svg ...] --out gallery.html [--title NAME] [--motion]',
   '  png a.svg [b.svg ...] --out DIR [--sizes 16,32,512,1024]',
   '  pack a.svg [b.svg ...] --out files.zip [--title NAME] [--sizes 32,512]',
+  '  --lang zh|en|auto    (select, board, guide, gallery, audit, compare, pack)',
   'Pass a new output path for each version. PNG sizes are long-edge pixels.'
 ].join('\n');
 
@@ -49,8 +53,8 @@ async function check(file,mark=parseLogo(file)) {
   mark.scale=Math.min(1.22,0.9/Math.max((r-l+1)/w,(b-t+1)/h));
   const margins = [l,t,w-r-1,h-b-1];
   if (margins.includes(0)) mark.warnings.push('Touches an edge. Inspect for clipping.');
-  console.log('OK ' + file + ' | ' + w + '×' + h + ' | margins L/T/R/B ' + margins.join('/'));
-  mark.warnings.forEach(msg => console.warn('  ' + msg));
+  console.log('OK ' + file + ' | ' + w + '×' + h + (language === 'zh' ? ' | 左/上/右/下留白 ' : ' | margins L/T/R/B ') + margins.join('/'));
+  mark.warnings.forEach(msg => console.warn('  ' + diagnostic(msg,language)));
   return mark;
 }
 
@@ -64,13 +68,14 @@ const serialize=v=>JSON.stringify(v,null,2)+'\n';
 function save(dest,buf){
   mkdirSync(dirname(dest),{recursive:true});
   writeFileSync(dest,buf,{flag:'wx'});
-  console.log('Saved '+resolve(dest));
+  console.log((language === 'zh' ? '已保存 ' : 'Saved ')+resolve(dest));
 }
 async function run(){
   const options={out:{type:'string',short:'o'},help:{type:'boolean',short:'h'}};
-  for(const key of ['feedback','title','sizes','colors','tolerance'])options[key]={type:'string'};
+  for(const key of ['lang','feedback','title','sizes','colors','tolerance'])options[key]={type:'string'};
   for(const key of ['mono','motion','guides','smooth'])options[key]={type:'boolean'};
   const {positionals:[cmd,...files],values:o}=parseArgs({allowPositionals:true,options});
+  if (o.lang !== undefined) language = o.lang = normalizeLanguage(o.lang);
   if(o.help)return console.log(usage);
   const rules={
     method:[1,[]],explore:[1,['json']],project:[2,['json']],letter:[1,['svg']],
@@ -85,6 +90,7 @@ async function run(){
   const [arity,exts,...keys]=rules[cmd];
   if(arity&&arity!==files.length)throw Error(cmd+' expects '+arity+' input(s)');
   if(exts.length)keys.push('out');
+  if(['select','board','guide','gallery','audit','compare','pack'].includes(cmd))keys.push('lang');
   if(Object.keys(o).some(k=>!keys.includes(k)))throw Error('Unexpected option for '+cmd+'\n'+usage);
   const format=extname(o.out||'').slice(1).toLowerCase();
   if(exts.length&&(!o.out||(!exts.includes('*')&&!exts.includes(format))))throw Error('Use --out '+exts.join(' or '));
@@ -113,7 +119,7 @@ async function run(){
       result=await finish(await check(f),{action:cmd,format});
     }else{
       const mod=await import('./raster.mjs');
-      result=cmd==='compare'?await mod.compare(f,g,{format}):await mod[cmd](f,o);
+      result=cmd==='compare'?await mod.compare(f,g,{format, lang:language}):await mod[cmd](f,o);
     }
     if(format==='svg')await check(o.out,parseSvgBytes(Buffer.from(result),o.out));
     if(format==='json')JSON.parse(result);
@@ -137,10 +143,10 @@ async function run(){
   if(cmd==='check')return;
   if(cmd==='audit'){
     const {audit,auditHtml}=await import('./audit.mjs');
-    const report=await audit(marks,sizes);
-    return save(o.out,format==='html'?auditHtml(report):serialize(report));
+    const report=await audit(marks,sizes,language);
+    return save(o.out,format==='html'?auditHtml(report,language):serialize(report));
   }
-  if(cmd==='pack')return save(o.out,await (await import('./pack.mjs')).pack(marks,{sizes,title}));
+  if(cmd==='pack')return save(o.out,await (await import('./pack.mjs')).pack(marks,{sizes,title,lang:language}));
   if(cmd!=='png')return save(o.out,await (await import('./proof.mjs')).present(marks,{...o,format,mode:cmd,title}));
   const jobs=new Map(),names=new Set();
   for(const mark of marks)for(const size of sizes??[1024]){
@@ -151,5 +157,5 @@ async function run(){
   }
   for(const [path,build] of jobs)save(path,await build());
 }
-run().catch(e=>{console.error(e.message);process.exitCode=1});
+run().catch(e=>{console.error(diagnostic(e.message,language));process.exitCode=1});
 
